@@ -1,6 +1,6 @@
 import { LitElement, html, css } from "lit";
 import { repeat } from "lit/directives/repeat.js";
-import { appendDictation, attentionOrder, instructionTitle, needsAttention, replyEligible, statusGuidance, statusLabel, targetKey, workerBriefing, workerCounts } from "./voice-desk.js";
+import { appendDictation, attentionOrder, instructionTitle, needsAttention, replyEligible, statusLabel, targetKey, workerBriefing, workerCounts } from "./voice-desk.js";
 import type { PiWebPlugin, WorkspacePanelContext, JsonValue } from "@jmfederico/pi-web/plugin-api";
 import { text, MAX_MODEL, type Command, type Lease, type Worker, type ModelOption } from "../protocol.ts";
 import { LocalRecognizer } from "./audio.ts";
@@ -12,13 +12,37 @@ import { ModelSpeechOutput, type ModelSpeechStatus } from "./speech-output.ts";
 import { WorkerTtsRuntime } from "./tts-runtime.js";
 import { pageSpeechCoordinator } from "./speech-coordinator.js";
 import { ttsPrefix } from "./tts-contract.js";
+import { createPresentation, english, stylesheetIntegration, type OptionalLocalization, type VoicePresentation } from "./presentation.js";
+import type { MessageId } from "./ui-messages.js";
 
 const SPEECH_CANCELLATION_FAILURE = "Audio teardown is uncertain. Microphone and playback blocked; reload this page to recover.";
 
 const scope = (c?: WorkspacePanelContext) => c ? JSON.stringify([c.machine.id, c.workspace.projectId, c.workspace.id, c.state?.selectedSession?.id]) : "";
 export class VoicePanel extends LitElement {
-  static properties = { context: { attribute: false }, status: { state: true }, workers: { state: true }, drafts: { state: true }, transcript: { state: true }, taskTitle: { state: true }, model: { state: true }, target: { state: true }, models: { state: true }, detail: { state: true }, error: { state: true }, approving: { state: true }, selectedPack: { state: true }, selectedTtsPack: { state: true }, finishOnPause: { state: true }, receipt: { state: true } };
+  static properties = { presentation: { attribute: false }, context: { attribute: false }, status: { state: true }, workers: { state: true }, drafts: { state: true }, transcript: { state: true }, taskTitle: { state: true }, model: { state: true }, target: { state: true }, models: { state: true }, detail: { state: true }, error: { state: true }, approving: { state: true }, selectedPack: { state: true }, selectedTtsPack: { state: true }, finishOnPause: { state: true }, receipt: { state: true } };
   context?: WorkspacePanelContext;
+  presentation?: VoicePresentation;
+  private boundPresentation?: VoicePresentation;
+  private releaseStyles?: () => void;
+  private unsubscribeLanguage?: () => void;
+  private t(id: MessageId, values?: Record<string, string | number>) { return this.presentation?.t(id, values) ?? english(id, values); }
+  private releasePresentation() {
+    const unsubscribe = this.unsubscribeLanguage, release = this.releaseStyles;
+    this.unsubscribeLanguage = undefined; this.releaseStyles = undefined;
+    this.boundPresentation = undefined;
+    try { unsubscribe?.(); } finally { release?.(); }
+  }
+  private bindPresentation() {
+    if (!this.isConnected || !this.shadowRoot || this.boundPresentation === this.presentation) return;
+    this.releasePresentation();
+    const presentation = this.presentation;
+    if (!presentation) { this.removeAttribute("dir"); return; }
+    this.releaseStyles = presentation.styles.registerRoot(this.shadowRoot, { sharedUi: true });
+    this.boundPresentation = presentation;
+    const update = () => { this.dir = presentation.direction; this.requestUpdate(); };
+    this.unsubscribeLanguage = presentation.subscribe(update);
+    update();
+  }
   private status = "Microphone off · prepare local speech or type below";
   private workers: Worker[] = [];
   private drafts: Command[] = [];
@@ -70,13 +94,13 @@ export class VoicePanel extends LitElement {
   private pageExit = () => this.shutdown();
   private pageReturn = (event: PageTransitionEvent) => { if (event.persisted) this.shutdown(); };
   static styles = css`
-    :host { display:block; color:var(--pi-fg,inherit); padding:16px; max-width:960px; margin:auto; font:inherit; overflow-wrap:anywhere }
+    :host { display:block; color:var(--pi-text,var(--pi-fg,inherit)); padding:16px; max-width:960px; margin:auto; font:inherit; overflow-wrap:anywhere }
     h2,h3 { margin:.5em 0 } p { line-height:1.45 } .muted { opacity:.75 } .toolbar { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 }
     button,select,input,textarea { font:inherit; color:inherit; background:var(--pi-bg,transparent); border:1px solid var(--pi-border,#888); border-radius:6px; padding:10px; min-height:44px; max-width:100%; box-sizing:border-box }
     button { cursor:pointer } button:disabled { opacity:.5; cursor:default } button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible { outline:2px solid var(--pi-accent,#5b9aff); outline-offset:2px }
-    .primary { border:2px solid var(--pi-accent,#5b9aff) } .danger { border-color:#c66 } section,article { border:1px solid var(--pi-border,#888); border-radius:8px; padding:12px; margin:12px 0 }
+    .primary { border:2px solid var(--pi-accent,#5b9aff) } .danger { border-color:var(--pi-danger,var(--pi-error,#c66)) } section,article { border:1px solid var(--pi-border,#888); border-radius:8px; padding:12px; margin:12px 0 }
     label { display:block; margin:8px 0 } input,textarea,select { width:100% } input[type=checkbox] { width:auto; min-height:auto } textarea { min-height:110px } pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:24em; overflow:auto }
-    .error { color:var(--pi-error,#e77); border-inline-start:3px solid currentColor; padding:12px } .id { overflow-wrap:anywhere; font-size:.85em } .state { font-weight:600 }
+    .error { color:var(--pi-danger,var(--pi-error,#e77)); border-inline-start:3px solid currentColor; padding:12px } .id { overflow-wrap:anywhere; font-size:.85em } .state { font-weight:600 }
     :host { max-width:840px; padding:clamp(12px,3vw,24px); line-height:1.5; --voice-accent:var(--pi-accent,#4979d3) }
     h2 { font-size:1.7em; letter-spacing:-.025em } h4 { font-size:1.1em; margin:4px 0 10px } header { margin-bottom:18px }
     .eyebrow { font-size:.78em; text-transform:uppercase; letter-spacing:.08em; opacity:.8 }
@@ -87,7 +111,7 @@ export class VoicePanel extends LitElement {
     .overview p { margin:4px 0 } .badge { display:inline-block; border:1px solid var(--pi-border,#888); border-radius:100px; padding:4px 10px; font-size:.8em }
     .composer { border-color:var(--voice-accent) } .capture { border-block:1px solid var(--pi-border,#888); margin:14px 0; padding:8px 0 }
     .primary { border-color:var(--voice-accent); background:color-mix(in srgb,var(--voice-accent) 12%,transparent); font-weight:600 }
-    .microphone { flex:1; min-height:56px } .microphone[aria-pressed=true] { border-color:#c66; background:color-mix(in srgb,#c66 15%,transparent) }
+    .microphone { flex:1; min-height:56px } .microphone[aria-pressed=true] { border-color:var(--pi-danger,var(--pi-error,#c66)); background:color-mix(in srgb,var(--pi-danger,var(--pi-error,#c66)) 15%,transparent) }
     .check { display:flex; align-items:center; gap:10px; min-height:44px } .check input { flex-shrink:0; width:20px; height:20px }
     .task-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
     .question,.receipt { border-inline-start:3px solid var(--voice-accent); padding:8px 12px; margin:12px 0 }
@@ -103,6 +127,7 @@ export class VoicePanel extends LitElement {
   `;
   connectedCallback() {
     super.connectedCallback();
+    void this.updateComplete.then(() => { if (this.isConnected) this.bindPresentation(); });
     this.unsubscribeAudio = pageSpeechCoordinator().subscribe(() => this.requestUpdate());
     document.addEventListener("visibilitychange", this.hide);
     window.addEventListener("pagehide", this.pageExit);
@@ -112,8 +137,9 @@ export class VoicePanel extends LitElement {
       void this.refresh().catch(error => { if (this.current(generation)) this.showError(error); });
     }, 5000);
   }
-  disconnectedCallback() { this.shutdown(); this.unsubscribeAudio?.(); this.unsubscribeAudio = undefined; clearInterval(this.timer); document.removeEventListener("visibilitychange", this.hide); window.removeEventListener("pagehide", this.pageExit); window.removeEventListener("pageshow", this.pageReturn); super.disconnectedCallback(); }
+  disconnectedCallback() { this.shutdown(); this.unsubscribeAudio?.(); this.unsubscribeAudio = undefined; clearInterval(this.timer); document.removeEventListener("visibilitychange", this.hide); window.removeEventListener("pagehide", this.pageExit); window.removeEventListener("pageshow", this.pageReturn); super.disconnectedCallback(); this.releasePresentation(); }
   protected updated() {
+    this.bindPresentation();
     const key = scope(this.context);
     if (key !== this.lastScope) {
       this.shutdown(); this.activeContext = this.context; this.lastScope = key;
@@ -458,10 +484,9 @@ export class VoicePanel extends LitElement {
   render() {
     const c = this.context, worker = this.replyTarget(), detail = this.detail;
     const recording = this.recognizer?.state === "recording";
-    const microphoneState = !this.cancellationSafe ? "Microphone state uncertain · reload required"
-      : this.stopping ? "Stopping audio · microphone state not yet confirmed"
-      : this.recognizer?.state === "starting" ? "Opening microphone"
-      : recording ? "Microphone on" : "Microphone off";
+    const microphoneState = this.t(!this.cancellationSafe ? "micUncertain"
+      : this.stopping ? "micStopping" : this.recognizer?.state === "starting" ? "micOpening"
+      : recording ? "micOn" : "micOff");
     const result = detail?.question ?? detail?.text ?? "";
     const statuses = this.playback?.kind === "status" ? this.playback.text : this.briefing();
     const counts = workerCounts(this.workers, this.reviewed);
@@ -469,114 +494,124 @@ export class VoicePanel extends LitElement {
     const canSpeak = this.cancellationSafe && !this.stopping && !this.busy && !this.cacheAction && this.speech?.ready && this.speech.enabled;
     return html`
       <header>
-        <div class="eyebrow">Local voice · experimental</div>
-        <h2>Your voice desk</h2>
+        <div class="eyebrow">${this.t("experimental")}</div>
+        <h2>${this.t("heading")}</h2>
         <p class="route"><strong>${c?.machine.name} / ${c?.state?.selectedProject?.name ?? c?.workspace.projectId} / ${c?.workspace.label}</strong></p>
-        <p class="muted compact">English speech on this device. Selected workspace only. Foreground only; not driving-validated.</p>
+        <p class="muted compact">${this.t("limits")}</p>
       </header>
-      <nav class="overview" aria-label="Workspace attention">
-        <p role="status" aria-live="polite"><strong>${counts.attention} updates to review</strong> · ${counts.questions} need an answer · ${counts.active}/3 active or uncertain</p>
-        <button ?disabled=${!counts.attention} @click=${() => this.run(() => this.nextAttention())}>Review next update</button>
+      <nav class="overview" aria-label=${this.t("attention")}>
+        <p role="status" aria-live="polite"><strong>${this.t("updates", { count: counts.attention })}</strong> · ${this.t("questions", { count: counts.questions })} · ${this.t("active", { count: counts.active })}</p>
+        <button class="ui-button" ?disabled=${!counts.attention} @click=${() => this.run(() => this.nextAttention())}>${this.t("reviewNext")}</button>
       </nav>
-      <section class="composer" aria-label="Exact instruction">
-        <div class="section-heading"><h3 tabindex="-1">${worker ? `Reply to worker ${this.workerNumber(worker)}` : "What shall we work on?"}</h3><span class="badge" role="status">${microphoneState}</span></div>
+      <section class="composer" aria-label=${this.t("instruction")}>
+        <div class="section-heading"><h3 tabindex="-1">${worker ? this.t("replyHeading", { number: this.workerNumber(worker) }) : this.t("taskHeading")}</h3><span class="badge" role="status">${microphoneState}</span></div>
         <form @submit=${(event: SubmitEvent) => this.propose(event)}>
-          <label>Instruction target<select .value=${this.target} @change=${(event: Event) => this.changeTarget((event.target as HTMLSelectElement).value)}>
-            <option value="">Select an exact target</option><option value="new">New task · independent worker</option>
-            ${this.workers.map(w => html`<option value=${targetKey(w)} ?disabled=${!replyEligible(w)}>Reply: ${w.title} · worker ${this.workerNumber(w)} · ${w.id} · revision ${w.revision} · ${w.status}</option>`)}
+          <label>${this.t("target")}<select class="ui-select" .value=${this.target} @change=${(event: Event) => this.changeTarget((event.target as HTMLSelectElement).value)}>
+            <option value="">${this.t("selectTarget")}</option><option value="new">${this.t("newTask")}</option>
+            ${this.workers.map(w => html`<option value=${targetKey(w)} ?disabled=${!replyEligible(w)}>${this.t("replyOption", { title: w.title, number: this.workerNumber(w), id: w.id, revision: w.revision, status: w.status })}</option>`)}
           </select></label>
-          <p class="muted compact">Changing target or model discards the unsent draft and stops audio.</p>
-          ${worker ? html`<p class="id">Reply to ${worker.id} · session ${worker.sessionId} · revision ${worker.revision} · existing model ${worker.model}</p>
-            ${detail && targetKey(detail) === targetKey(worker) && detail.question ? html`<aside class="question"><strong>Answering this saved question</strong><pre>${detail.question}</pre></aside>` : html`<button type="button" @click=${() => this.run(() => this.readDetail(worker))}>Read selected worker context</button>`}` : ""}
-          <div class="capture" aria-label="Local speech controls">
+          <p class="muted compact">${this.t("changeWarning")}</p>
+          ${worker ? html`<p class="id">${this.t("replyIdentity", { id: worker.id, session: worker.sessionId, revision: worker.revision, model: worker.model })}</p>
+            ${detail && targetKey(detail) === targetKey(worker) && detail.question ? html`<aside class="question"><strong>${this.t("savedQuestion")}</strong><pre>${detail.question}</pre></aside>` : html`<button class="ui-button" type="button" @click=${() => this.run(() => this.readDetail(worker))}>${this.t("readContext")}</button>`}` : ""}
+          <div class="capture" aria-label=${this.t("speechControls")}>
             <p class="state" role="status">${this.cancellationSafe ? this.status : SPEECH_CANCELLATION_FAILURE}</p>
             <div class="toolbar">
-              <button type="button" ?disabled=${this.preparationBlocked || this.speech?.state === "preparing" || this.recognizer?.ready} @click=${() => this.run(() => this.prepare())}>Prepare local English speech pack</button>
-              <button type="button" class="primary microphone" aria-pressed=${recording ? "true" : "false"} ?disabled=${!this.cancellationSafe || this.stopping || this.cacheAction || this.approving || !!this.captureTicket || (!recording && !this.recognizer?.ready) || !this.target || (!!worker && !replyEligible(worker))} @click=${() => this.run(() => this.toggleRecording())}>${recording ? "Finish recording" : "Start recording"}</button>
-              <button type="button" class="danger" @click=${() => this.shutdown()}>Cancel / voice off</button>
+              <button class="ui-button" type="button" ?disabled=${this.preparationBlocked || this.speech?.state === "preparing" || this.recognizer?.ready} @click=${() => this.run(() => this.prepare())}>${this.t("prepareRecognition")}</button>
+              <button type="button" class="ui-button ui-button--primary primary microphone" aria-pressed=${recording ? "true" : "false"} ?disabled=${!this.cancellationSafe || this.stopping || this.cacheAction || this.approving || !!this.captureTicket || (!recording && !this.recognizer?.ready) || !this.target || (!!worker && !replyEligible(worker))} @click=${() => this.run(() => this.toggleRecording())}>${this.t(recording ? "finishRecording" : "startRecording")}</button>
+              <button type="button" class="ui-button danger" @click=${() => this.shutdown()}>${this.t("voiceOff")}</button>
             </div>
-            <label class="check"><input type="checkbox" .checked=${this.finishOnPause} ?disabled=${this.busy} @change=${(event: Event) => { this.finishOnPause = (event.target as HTMLInputElement).checked; }}>Finish on a pause · draft only</label>
-            <p class="muted compact">${this.transcript ? "Recording adds another thought to this draft. " : ""}Up to 20 seconds. ${this.finishOnPause ? "After speech energy, 1.2 seconds of quiet ends capture; noise can interfere. " : "Tap Finish when done. "}Nothing sends until exact approval.</p>
+            <label class="check"><input type="checkbox" .checked=${this.finishOnPause} ?disabled=${this.busy} @change=${(event: Event) => { this.finishOnPause = (event.target as HTMLInputElement).checked; }}>${this.t("pause")}</label>
+            <p class="muted compact">${this.transcript ? this.t("append") : ""} ${this.t("recordingLimit")} ${this.t(this.finishOnPause ? "pauseLimit" : "tapFinish")} ${this.t("approvalRequired")}</p>
           </div>
-          <label>Editable transcript / task text<textarea name="prompt" required maxlength="16000" placeholder=${worker ? "Your answer or follow-up…" : "Speak or type a task. Each worker keeps its own context."} ?disabled=${this.busy || this.approving} .value=${this.transcript} @input=${(event: Event) => { this.transcript = (event.target as HTMLTextAreaElement).value; this.drafts = []; this.revoke(); }}></textarea></label>
+          <label>${this.t("transcript")}<textarea name="prompt" required maxlength="16000" placeholder=${this.t(worker ? "replyPlaceholder" : "taskPlaceholder")} ?disabled=${this.busy || this.approving} .value=${this.transcript} @input=${(event: Event) => { this.transcript = (event.target as HTMLTextAreaElement).value; this.drafts = []; this.revoke(); }}></textarea></label>
           ${!worker ? html`<div class="task-options">
-            <label>Title<input name="title" ?disabled=${this.approving} maxlength="100" placeholder="Optional · suggested from your instruction" .value=${this.taskTitle} @input=${(event: Event) => { this.taskTitle = (event.target as HTMLInputElement).value; this.drafts = []; this.revoke(); }}></label>
-            <label>Worker model (empty = Pi default)<input name="model" list="voice-models" maxlength="512" .value=${this.model} @input=${(event: Event) => this.changeModel((event.target as HTMLInputElement).value)}><datalist id="voice-models">${this.models.map(m => html`<option value=${m.id}>${m.name}</option>`)}</datalist></label>
+            <label>${this.t("title")}<input name="title" ?disabled=${this.approving} maxlength="100" placeholder=${this.t("titlePlaceholder")} .value=${this.taskTitle} @input=${(event: Event) => { this.taskTitle = (event.target as HTMLInputElement).value; this.drafts = []; this.revoke(); }}></label>
+            <label>${this.t("model")}<input name="model" list="voice-models" maxlength="512" .value=${this.model} @input=${(event: Event) => this.changeModel((event.target as HTMLInputElement).value)}><datalist id="voice-models">${this.models.map(m => html`<option value=${m.id}>${m.name}</option>`)}</datalist></label>
           </div>` : ""}
-          <button class="primary" type="submit" ?disabled=${this.busy || this.approving || counts.active >= 3 || !this.transcript.trim() || !this.target || (!!worker && !replyEligible(worker))}>Propose exact instruction</button>
-          ${counts.active >= 3 ? html`<p class="state">All three active or uncertain slots are occupied. Keep drafting, or inspect uncertain conversations. Never resubmit uncertain work.</p>` : ""}
-          <p class="muted compact">Review next. Approved text uses the worker's normal provider costs and tool permissions, not a sandbox.</p>
+          <button class="ui-button ui-button--primary primary" type="submit" ?disabled=${this.busy || this.approving || counts.active >= 3 || !this.transcript.trim() || !this.target || (!!worker && !replyEligible(worker))}>${this.t("propose")}</button>
+          ${counts.active >= 3 ? html`<p class="state">${this.t("full")}</p>` : ""}
+          <p class="muted compact">${this.t("costs")}</p>
         </form>
-        ${this.drafts.map(d => html`<article class="proposal" aria-label="Exact proposal"><h3>Proposed ${d.kind === "start" ? d.title : "follow-up"} · NOT submitted</h3>
+        ${this.drafts.map(d => html`<article class="proposal" aria-label=${this.t("proposal")}><h3>${this.t("proposalHeading", { title: d.kind === "start" ? d.title! : this.t("followUp") })}</h3>
           <p>${c?.machine.name} / ${c?.workspace.projectId} / ${c?.workspace.label}</p>
-          <p class="id">${d.workerId ? `Reply to ${d.workerId} · session ${worker?.sessionId} · revision ${d.expectedRevision} · existing model ${worker?.model}` : `New worker · ${d.model ?? "Pi default"}`} · request ${d.requestId}</p><pre>${d.prompt}</pre>
-          <div class="toolbar"><button class="primary" ?disabled=${this.busy || this.approving} @click=${() => this.run(() => this.execute(d))}>Approve exact instruction</button><button @click=${() => { this.drafts = []; this.revoke(); }}>Dismiss</button></div></article>`)}
-        ${this.approving ? html`<p role="status">Approval pending · no automatic retries</p>` : ""}
-        ${this.receipt ? html`<aside class="receipt" aria-label="Instruction receipt"><p role="status"><strong>${this.receipt.outcome === "admitted" ? "Instruction admitted" : "Delivery uncertain"}</strong> · ${this.receipt.outcome === "admitted" ? "Admission is not delivery or task success. Workers continue independently." : "Inspect workers and conversations. Do not resubmit this instruction."}</p><p class="id">Request ${this.receipt.command.requestId} · worker ${this.receipt.workerId}</p><details><summary>Exact attempted instruction</summary><pre>${this.receipt.command.prompt}</pre></details></aside>` : ""}
+          <p class="id">${d.workerId ? this.t("replyIdentity", { id: d.workerId, session: worker?.sessionId ?? "", revision: d.expectedRevision!, model: worker?.model ?? "" }) : this.t("newWorker", { model: d.model ?? this.t("piDefault") })} · ${this.t("requestSuffix", { id: d.requestId })}</p><pre>${d.prompt}</pre>
+          <div class="toolbar"><button class="ui-button ui-button--primary primary" ?disabled=${this.busy || this.approving} @click=${() => this.run(() => this.execute(d))}>${this.t("approve")}</button><button class="ui-button" @click=${() => { this.drafts = []; this.revoke(); }}>${this.t("dismiss")}</button></div></article>`)}
+        ${this.approving ? html`<p role="status">${this.t("approvalPending")}</p>` : ""}
+        ${this.receipt ? html`<aside class="receipt" aria-label=${this.t("receipt")}><p role="status"><strong>${this.t(this.receipt.outcome === "admitted" ? "admitted" : "uncertain")}</strong> · ${this.t(this.receipt.outcome === "admitted" ? "admissionNotice" : "uncertaintyNotice")}</p><p class="id">${this.t("receiptIdentity", { request: this.receipt.command.requestId, worker: this.receipt.workerId ?? "" })}</p><details><summary>${this.t("attempted")}</summary><pre>${this.receipt.command.prompt}</pre></details></aside>` : ""}
       </section>
       ${this.error ? html`<p class="error" role="alert">${this.error}</p>` : ""}
-      <section aria-label="Worker attention" class="workers">
-        <div class="section-heading"><h3>Workers & updates</h3><button @click=${() => this.run(() => this.refresh())}>Refresh status</button></div>
-        <p class="muted compact">${this.refreshError ? "Status unavailable · showing the last snapshot, not live state." : this.lastRefreshed ? `Last checked ${this.lastRefreshed} · checks every 5 seconds while visible` : "Checking workspace…"}</p>
-        ${detail ? html`<article class="detail" aria-label="Worker detail"><div class="eyebrow">Worker ${this.workerNumber(detail)} · ${statusLabel[detail.status]}</div><h3 tabindex="-1">${detail.title}</h3><p class="id">${detail.id} · session ${detail.sessionId} · revision ${detail.revision} · ${detail.model}</p><pre>${result || "No saved text yet. Open the conversation for live work."}</pre>
-          <p>${statusGuidance[detail.status]}</p>
+      <section aria-label=${this.t("workerAttention")} class="workers">
+        <div class="section-heading"><h3>${this.t("workers")}</h3><button class="ui-button" @click=${() => this.run(() => this.refresh())}>${this.t("refresh")}</button></div>
+        <p class="muted compact">${this.refreshError ? this.t("stale") : this.lastRefreshed ? this.t("lastChecked", { time: this.lastRefreshed }) : this.t("checking")}</p>
+        ${detail ? html`<article class="detail" aria-label=${this.t("detail")}><div class="eyebrow">${this.t("workerHeading", { number: this.workerNumber(detail), status: this.t(detail.status) })}</div><h3 tabindex="-1">${detail.title}</h3><p class="id">${this.t("exactIdentity", { id: detail.id, session: detail.sessionId, revision: detail.revision, model: detail.model })}</p><pre>${result || this.t("noText")}</pre>
+          <p>${this.t(`guidance.${detail.status}`)}</p>
           <div class="toolbar">
-            <button class="primary" ?disabled=${!replyEligible(detail)} @click=${() => this.run(() => this.readDetail(detail, true))}>Reply to this worker</button>
-            <button ?disabled=${!canSpeak || !result} @click=${() => this.speak("detail")}>Speak result / question prefix</button>
-            <button @click=${() => this.markReviewed(detail)}>Mark reviewed</button><button @click=${() => this.closeDetail()}>Close detail</button>
+            <button class="ui-button ui-button--primary primary" ?disabled=${!replyEligible(detail)} @click=${() => this.run(() => this.readDetail(detail, true))}>${this.t("reply")}</button>
+            <button class="ui-button" ?disabled=${!canSpeak || !result} @click=${() => this.speak("detail")}>${this.t("speakResult")}</button>
+            <button class="ui-button" @click=${() => this.markReviewed(detail)}>${this.t("reviewed")}</button><button class="ui-button" @click=${() => this.closeDetail()}>${this.t("closeDetail")}</button>
           </div>
-          <details><summary>Exact result playback prefix · ${ttsPrefix(this.detailSpeech(detail)).length} characters</summary><pre>${ttsPrefix(this.detailSpeech(detail))}</pre></details>
-          <p class="muted compact">${this.detailSpeech(detail).length > 1000 ? "Playback is truncated: reads up to the first 1000 characters. Full text is shown above." : "Playback includes workspace and worker identity, at most 1000 characters."}</p>
+          <details><summary>${this.t("resultPrefix", { count: ttsPrefix(this.detailSpeech(detail)).length })}</summary><pre>${ttsPrefix(this.detailSpeech(detail))}</pre></details>
+          <p class="muted compact">${this.t(this.detailSpeech(detail).length > 1000 ? "truncated" : "playbackLimit")}</p>
         </article>` : ""}
-        <div class="worker-grid">${this.workers.length ? repeat(ordered, w => w.id, w => html`<article aria-label=${`Worker ${this.workerNumber(w)}: ${w.title}`} class=${needsAttention(w) && this.reviewed.get(w.id) !== w.revision ? "unreviewed" : ""}>
-          <div class="eyebrow">Worker ${this.workerNumber(w)} ${needsAttention(w) && this.reviewed.get(w.id) !== w.revision ? "· New update" : ""}</div><h4>${w.title}</h4><span class="badge">${statusLabel[w.status]}</span><p class="muted compact">${statusGuidance[w.status]}</p>
-          <details><summary>Exact worker identity</summary><p class="id">${w.id} · session ${w.sessionId || "not yet recorded"} · revision ${w.revision} · ${w.model}</p></details>
-          <div class="toolbar">${w.status === "needs-input" ? html`<button class="primary" @click=${() => this.run(() => this.readDetail(w, true))}>Review and reply</button>` : ""}<button @click=${() => this.run(() => this.readDetail(w))}>Read text / question</button><button ?disabled=${!w.sessionId} @click=${() => this.run(() => this.openConversation(w))}>Open conversation</button></div>
-        </article>`) : html`<p>No tracked workers in this workspace.</p>`}</div>
-        <p class="muted compact">Reviewed badges are local to this panel, not worker acknowledgements. Core ask_user and permission dialogs still need Open conversation. Closing voice never cancels workers.</p>
+        <div class="worker-grid">${this.workers.length ? repeat(ordered, w => w.id, w => html`<article aria-label=${this.t("workerLabel", { number: this.workerNumber(w), title: w.title })} class=${needsAttention(w) && this.reviewed.get(w.id) !== w.revision ? "unreviewed" : ""}>
+          <div class="eyebrow">${this.t("workerCard", { number: this.workerNumber(w) })} ${needsAttention(w) && this.reviewed.get(w.id) !== w.revision ? this.t("newUpdate") : ""}</div><h4>${w.title}</h4><span class="badge">${this.t(w.status)}</span><p class="muted compact">${this.t(`guidance.${w.status}`)}</p>
+          <details><summary>${this.t("workerIdentity")}</summary><p class="id">${this.t("exactIdentity", { id: w.id, session: w.sessionId || this.t("notRecorded"), revision: w.revision, model: w.model })}</p></details>
+          <div class="toolbar">${w.status === "needs-input" ? html`<button class="ui-button ui-button--primary primary" @click=${() => this.run(() => this.readDetail(w, true))}>${this.t("reviewReply")}</button>` : ""}<button class="ui-button" @click=${() => this.run(() => this.readDetail(w))}>${this.t("read")}</button><button class="ui-button" ?disabled=${!w.sessionId} @click=${() => this.run(() => this.openConversation(w))}>${this.t("open")}</button></div>
+        </article>`) : html`<p>${this.t("noWorkers")}</p>`}</div>
+        <p class="muted compact">${this.t("reviewNotice")}</p>
       </section>
-      <section aria-label="Model speech playback">
-        <h3>Listen · English Heart</h3>
+      <section aria-label=${this.t("playback")}>
+        <h3>${this.t("listen")}</h3>
         <p role="status" class=${this.cancellationSafe ? "state" : "error"}>${this.speechMessage(this.speech?.status)}</p>
-        <div class="toolbar"><button ?disabled=${this.preparationBlocked || this.speechBusy || this.speech?.ready} @click=${() => this.run(() => this.prepareTts())}>Prepare cached TTS pack</button><button ?disabled=${!canSpeak || !this.workers.length} @click=${() => this.speak("status")}>Speak worker status</button><button @click=${() => this.stopPlayback()}>Stop speaking</button></div>
-        <label class="check"><input type="checkbox" aria-label="Enable English Heart playback" .checked=${this.speech?.enabled ?? false} ?disabled=${!this.cancellationSafe || this.stopping} @change=${(event: Event) => { this.speech?.setEnabled((event.target as HTMLInputElement).checked); this.requestUpdate(); }}>Enable English Heart playback · preparation alone never speaks</label>
-        <details><summary>Exact status playback prefix · ${ttsPrefix(statuses).length} characters</summary><pre>${ttsPrefix(statuses)}</pre><p>Status is a captured revision snapshot, not a live claim.</p></details>
-        <p class="muted compact">No automatic announcements. Preparing playback releases idle recognition; Stop releases TTS weights. Prepare explicitly to switch back. No OS/cloud/alternate voice fallback.</p>
+        <div class="toolbar"><button class="ui-button" ?disabled=${this.preparationBlocked || this.speechBusy || this.speech?.ready} @click=${() => this.run(() => this.prepareTts())}>${this.t("prepareTts")}</button><button class="ui-button" ?disabled=${!canSpeak || !this.workers.length} @click=${() => this.speak("status")}>${this.t("speakStatus")}</button><button class="ui-button" @click=${() => this.stopPlayback()}>${this.t("stopSpeaking")}</button></div>
+        <label class="check"><input type="checkbox" aria-label=${this.t("enablePlayback")} .checked=${this.speech?.enabled ?? false} ?disabled=${!this.cancellationSafe || this.stopping} @change=${(event: Event) => { this.speech?.setEnabled((event.target as HTMLInputElement).checked); this.requestUpdate(); }}>${this.t("enableNotice")}</label>
+        <details><summary>${this.t("statusPrefix", { count: ttsPrefix(statuses).length })}</summary><pre>${ttsPrefix(statuses)}</pre><p>${this.t("snapshot")}</p></details>
+        <p class="muted compact">${this.t("playbackNotice")}</p>
       </section>
-      <details class="setup" aria-label="Speech setup"><summary>Speech setup & storage</summary>
-        <p>First use: explicitly download recognition or import a .pivoice file. TTS is import-only. Later, use cached preparation. Preparation never records or speaks. Only one heavyweight speech runtime is resident per document; cached files and typed drafts survive handoff.</p>
-        <section aria-label="Recognition pack"><h3>Recognition · Whisper English</h3>
-          <p>Approximately 65 MB (${this.packBytes("recognition").toLocaleString()} bytes), not a RAM estimate. Downloads contact Hugging Face/CDN and jsDelivr without credentials/referrer. These hosts see download metadata, never microphone audio. Cached preparation and import never silently download.</p>
-          <button ?disabled=${this.preparationBlocked || this.speech?.state === "preparing" || this.recognizer?.ready} @click=${() => this.run(() => this.prepare({ source: "download" }))}>Download pinned English speech pack · ~65 MB</button>
-        <button aria-label="Import local speech pack (.pivoice)" ?disabled=${this.preparationBlocked || this.speech?.state === "preparing" || this.recognizer?.ready} @click=${() => this.choosePack("recognition")}>Choose recognition pack (.pivoice)</button>
-        ${this.selectedPack ? html`<p>Selected ${this.selectedPack.name} (${this.selectedPack.size.toLocaleString()} bytes). Selecting a file has not imported it.</p>
-          <button ?disabled=${this.preparationBlocked || this.speech?.state === "preparing" || this.recognizer?.ready} @click=${() => {
+      <details class="setup" aria-label=${this.t("setup")}><summary>${this.t("storage")}</summary>
+        <p>${this.t("setupNotice")}</p>
+        <section aria-label=${this.t("recognitionPack")}><h3>${this.t("recognition")}</h3>
+          <p>${this.t("recognitionSize", { bytes: this.packBytes("recognition").toLocaleString() })}</p>
+          <button class="ui-button" ?disabled=${this.preparationBlocked || this.speech?.state === "preparing" || this.recognizer?.ready} @click=${() => this.run(() => this.prepare({ source: "download" }))}>${this.t("downloadRecognition")}</button>
+        <button class="ui-button" aria-label=${this.t("importRecognitionLabel")} ?disabled=${this.preparationBlocked || this.speech?.state === "preparing" || this.recognizer?.ready} @click=${() => this.choosePack("recognition")}>${this.t("chooseRecognition")}</button>
+        ${this.selectedPack ? html`<p>${this.t("selectedRecognition", { name: this.selectedPack.name, bytes: this.selectedPack.size.toLocaleString() })}</p>
+          <button class="ui-button" ?disabled=${this.preparationBlocked || this.speech?.state === "preparing" || this.recognizer?.ready} @click=${() => {
             const file = this.selectedPack; this.selectedPack = undefined;
             if (file) this.run(() => this.prepare({ source: "import", file }));
-          }}>Import selected speech pack</button>` : ""}
-        <p>${this.cacheDescription("recognition")}</p><button @click=${() => this.run(() => this.inspectPack("recognition"))}>Inspect recognition cache</button><button ?disabled=${!this.cancellationSafe || this.stopping || this.cacheAction || this.approving} @click=${() => this.run(() => this.clearPack("recognition"))}>Clear recognition cache</button>
-        <p>Maximum 20 seconds per recording. Finish only creates an untrusted, editable draft; it never sends an instruction. Cancel requires explicit preparation again.</p>
+          }}>${this.t("importRecognition")}</button>` : ""}
+        <p>${this.cacheDescription("recognition")}</p><button class="ui-button" @click=${() => this.run(() => this.inspectPack("recognition"))}>${this.t("inspectRecognition")}</button><button class="ui-button" ?disabled=${!this.cancellationSafe || this.stopping || this.cacheAction || this.approving} @click=${() => this.run(() => this.clearPack("recognition"))}>${this.t("clearRecognition")}</button>
+        <p>${this.t("captureNotice")}</p>
         </section>
-        <section aria-label="Playback pack"><h3>Playback · Kokoro af_heart</h3>
-          <p>Approximately 116 MB (${this.packBytes("tts").toLocaleString()} bytes), including its own runtime copy; not a RAM estimate. Import is local; TTS downloads are unavailable. English Heart at normal speed only.</p>
+        <section aria-label=${this.t("playbackPack")}><h3>${this.t("kokoro")}</h3>
+          <p>${this.t("ttsSize", { bytes: this.packBytes("tts").toLocaleString() })}</p>
           <p role="note">${TTS_IMPORT_ONLY_REASON}</p>
-          <div class="toolbar"><button disabled title=${TTS_IMPORT_ONLY_REASON}>Download pinned TTS pack</button><button aria-label="Import TTS pack (.pivoice)" ?disabled=${this.preparationBlocked || this.speechBusy || this.speech?.ready} @click=${() => this.choosePack("tts")}>Choose TTS pack (.pivoice)</button></div>
-          ${this.selectedTtsPack ? html`<p>Selected TTS file ${this.selectedTtsPack.name} (${this.selectedTtsPack.size.toLocaleString()} bytes). Selecting a file performs no import.</p><button ?disabled=${this.preparationBlocked || this.speechBusy || this.speech?.ready} @click=${() => {
+          <div class="toolbar"><button class="ui-button" disabled title=${TTS_IMPORT_ONLY_REASON}>${this.t("downloadTts")}</button><button class="ui-button" aria-label=${this.t("importTtsLabel")} ?disabled=${this.preparationBlocked || this.speechBusy || this.speech?.ready} @click=${() => this.choosePack("tts")}>${this.t("chooseTts")}</button></div>
+          ${this.selectedTtsPack ? html`<p>${this.t("selectedTts", { name: this.selectedTtsPack.name, bytes: this.selectedTtsPack.size.toLocaleString() })}</p><button class="ui-button" ?disabled=${this.preparationBlocked || this.speechBusy || this.speech?.ready} @click=${() => {
             const file = this.selectedTtsPack; this.selectedTtsPack = undefined;
             if (file) this.run(() => this.prepareTts({ source: "import", file }));
-          }}>Import selected TTS pack</button>` : ""}
-          <p>Unsupported scripts/symbols, signed numbers/ranges, numeric spans over 15 digits and words/identifiers over 32 characters reject before audio. Other code, names and numbers may still be mispronounced. Text is data, never commands.</p>
-          <p>${this.cacheDescription("tts")}</p><button @click=${() => this.run(() => this.inspectPack("tts"))}>Inspect TTS cache</button><button ?disabled=${!this.cancellationSafe || this.stopping || this.cacheAction || this.approving} @click=${() => this.run(() => this.clearPack("tts"))}>Clear TTS cache</button>
-          <details><summary>Local TTS diagnostics</summary><pre aria-label="Local TTS diagnostics output">${JSON.stringify({ pack: __VOICE_PACKS__.tts.cacheName, state: this.speech?.state ?? "unprepared", enabled: this.speech?.enabled ?? false, safe: this.cancellationSafe, stopping: this.stopping, checkedBytes: this.speech?.status.progress?.checkedBytes ?? 0 }, null, 2)}</pre><p>No task text, phonemes or audio is included or forwarded. Reload the full page when upgrading from OS-synthesis builds.</p></details>
+          }}>${this.t("importTts")}</button>` : ""}
+          <p>${this.t("unsupported")}</p>
+          <p>${this.cacheDescription("tts")}</p><button class="ui-button" @click=${() => this.run(() => this.inspectPack("tts"))}>${this.t("inspectTts")}</button><button class="ui-button" ?disabled=${!this.cancellationSafe || this.stopping || this.cacheAction || this.approving} @click=${() => this.run(() => this.clearPack("tts"))}>${this.t("clearTts")}</button>
+          <details><summary>${this.t("diagnostics")}</summary><pre aria-label=${this.t("diagnosticsOutput")}>${JSON.stringify({ pack: __VOICE_PACKS__.tts.cacheName, state: this.speech?.state ?? "unprepared", enabled: this.speech?.enabled ?? false, safe: this.cancellationSafe, stopping: this.stopping, checkedBytes: this.speech?.status.progress?.checkedBytes ?? 0 }, null, 2)}</pre><p>${this.t("diagnosticsNotice")}</p></details>
         </section>
       </details>
-      <details class="setup"><summary>Text fallback and worker model catalog</summary><p>Typing needs no speech pack, microphone or playback voice. Model selection is independent of speech. The catalog requires a selected hosted conversation with the companion enabled; no hidden session is created.</p>
-        <button @click=${() => this.run(async () => { const id = c?.state?.selectedSession?.id; if (!id) throw new Error("Select a hosted conversation first, or enter exact provider/model ID manually."); this.models = await this.request("models", { sessionId: id }) as unknown as ModelOption[]; })}>Load available models</button>
+      <details class="setup"><summary>${this.t("fallback")}</summary><p>${this.t("fallbackNotice")}</p>
+        <button class="ui-button" @click=${() => this.run(async () => { const id = c?.state?.selectedSession?.id; if (!id) throw new Error("Select a hosted conversation first, or enter exact provider/model ID manually."); this.models = await this.request("models", { sessionId: id }) as unknown as ModelOption[]; })}>${this.t("loadModels")}</button>
       </details>`;
   }
 }
 if (!customElements.get("compn3rd-voice-panel")) customElements.define("compn3rd-voice-panel", VoicePanel);
 export default {
   apiVersion: 4, name: "Voice",
-  activate({ html }) { return { contributions: { workspacePanels: [{ id: "voice", title: "Voice", order: 27, render: context => html`<compn3rd-voice-panel .context=${context}></compn3rd-voice-panel>` }] } }; },
+  requires: [stylesheetIntegration],
+  activate(host) {
+    let presentation: VoicePresentation | undefined;
+    const localization = (host as typeof host & { localization?: OptionalLocalization }).localization;
+    return {
+      start({ capabilities }) { presentation = createPresentation(capabilities.resolve(stylesheetIntegration), localization); },
+      contributions: { workspacePanels: [{ id: "voice", title: "Voice", order: 27,
+        render: context => host.html`<compn3rd-voice-panel .context=${context} .presentation=${presentation}></compn3rd-voice-panel>`,
+      }] },
+    };
+  },
 } satisfies PiWebPlugin;

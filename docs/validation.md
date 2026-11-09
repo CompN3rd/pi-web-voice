@@ -1,5 +1,11 @@
 # Validation and delivery record
 
+## Current-host compatibility update
+
+The minimum host is now **PI WEB 1.202610.5** for public shared-style integration; API4/API3 remain intentional. [Compatibility qualification](compatibility.md) records Node 24.22.2 verification (**177 unit/contract + 39 asset/release tests**), **157** fake browser checks, three real ONNX cache scenarios, and independent public-package contract checks for 1.202610.5/SDK 1.2.0 and 1.202611.1/SDK 1.5.0. Offline source evidence also passed after updating the pinned host package and its public helper artifact.
+
+The final private tarball passed **15 installed-host checks** on an isolated real 1.202611.1 host: exact worker approval/result/question/reply/reload, actual shared styles/theme switching/public localization, synthetic-microphone Whisper, real TTS preparation and deliberately cancelled synthesis. No external browser requests/page errors or paid providers; all owned sandbox processes were stopped. Full playback/listening and physical Pixel acceptance were **not** rerun. See the exact tarball hash, retained evidence paths and remaining limits in `compatibility.md`. Earlier records below are historical, not a claim that the new minimum remains 1.202610.3.
+
 ## Actual-model execution update (2026-11-05)
 
 [Model validation](model-validation.md) records explicitly acquired, hash-verified

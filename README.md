@@ -73,16 +73,21 @@ Prototype limits remain three active/uncertain workers, 30 records and 1000 admi
 
 ## Development
 
-Target contracts: Pi Web `1.202610.3` public browser API 4 / server API 3; Pi companion `1.2.0`; Node 24+.
+Minimum host: Pi Web **`1.202610.5`**, public browser API 4 / server API 3 plus `stylesheet-integration@1`; Pi companion `1.2.0`; Node 24+. CI checks public declarations from both Pi Web `1.202610.5` / Pi SDK `1.2.0` and Pi Web `1.202611.1` / Pi SDK `1.5.0`. API5 migration is not required. See [compatibility and acceptance](docs/compatibility.md).
 
 ```sh
 npm ci --ignore-scripts
 npm run verify
 npm run test:browser
 npm run test:runtime
+npm run test:compatibility
 ```
 
 `verify` runs strict typechecking, unit/contract tests and bundles. Browser checks use Playwright Core with installed Chromium/Edge, fake media/local inference/host and intercepted networking. Set `VOICE_BROWSER_EXECUTABLE` if needed. They do not establish Pixel performance, real microphone behavior, actual model accuracy, TTS intelligibility or device privacy.
+
+`test:compatibility` installs exact public host/SDK packages into a temporary directory with lifecycle scripts disabled, then typechecks without replacing the release lockfile or build dependencies. It defaults to the current tested pair above; set `VOICE_COMPAT_PI_WEB` and `VOICE_COMPAT_PI_SDK` to exact releases to check another pair. It requires network/package-registry access, not provider credentials, and is not live acceptance.
+
+The panel registers its shadow root for host shared controls and theme styles, releasing it on disconnect and re-registering on reconnect. Localization-capable hosts can translate its UI through `plugin:compn3rd.voice:desk`; older hosts retain English. No translation catalog ships yet. Operational/runtime diagnostics and the qualified spoken prefixes remain English; UI language changes never translate instruction payloads or saved results and never start audio or dispatch.
 
 `test:runtime` exercises the actual pinned ONNX glue/WASM, including cache eviction/corruption and refusal of its XHR fallback. It does not download model weights or establish transcription accuracy.
 

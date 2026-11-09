@@ -6,6 +6,42 @@ import type { Worker } from "../src/protocol.ts";
 import { pageSpeechCoordinator } from "../src/browser/speech-coordinator.js";
 import type { TtsProgress } from "../src/browser/tts-contract.js";
 import type { SpeechPreparation } from "../src/browser/speech-assets.js";
+import { createPresentation, english, type OptionalLocalization, type VoicePresentation } from "../src/browser/presentation.js";
+import type { VoicePanel } from "../src/browser/index.js";
+
+const presentationStats = { roots: 0, releases: 0, listeners: 0, registrations: 0 };
+const languageListeners = new Set<() => void>();
+let language = "en";
+const localization: OptionalLocalization = {
+  get direction() { return language === "ar" ? "rtl" : "ltr"; },
+  registerMessages(namespace) {
+    if (namespace !== "desk") throw Error("Unexpected namespace");
+    presentationStats.registrations++;
+    return { t: (id, values) => language !== "en" && id === "heading" ? "Mesa de voz"
+      : language !== "en" && id === "approve" ? "<img src=x onerror=alert(1)>" : english(id, values) };
+  },
+  subscribe(listener) {
+    languageListeners.add(listener); presentationStats.listeners++;
+    return () => { languageListeners.delete(listener); presentationStats.listeners--; };
+  },
+};
+let presentation: VoicePresentation | undefined;
+function installPresentation(localized = true) {
+  presentation = createPresentation({
+    registerRoot(root, options) {
+      if (!options?.sharedUi) throw Error("Shared UI not requested");
+      presentationStats.roots++;
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(".ui-button { min-height:44px; --fixture-shared-ui: ready } :host { --pi-danger: rgb(123, 12, 34) }");
+      root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+      return () => { presentationStats.roots--; presentationStats.releases++; root.adoptedStyleSheets = root.adoptedStyleSheets.filter(s => s !== sheet); };
+    },
+    createController() {}, subscribe: () => () => {},
+  }, localized ? localization : undefined);
+  const panel = document.querySelector<VoicePanel>("compn3rd-voice-panel");
+  if (panel) panel.presentation = presentation;
+}
+
 
 const stats = {
   stops: 0, captures: 0, preparations: 0, terminations: 0, transcriptions: 0, instructions: 0,
@@ -180,11 +216,14 @@ function makeContext(workspaceId: string, sessionId = "catalog-session") {
 }
 function mount(workspaceId = "workspace-a", sessionId?: string) {
   context = makeContext(workspaceId, sessionId);
-  render(html`<compn3rd-voice-panel .context=${context}></compn3rd-voice-panel>`, document.body);
+  render(html`<compn3rd-voice-panel .context=${context} .presentation=${presentation}></compn3rd-voice-panel>`, document.body);
 }
 mount();
 (globalThis as any).fixture = {
-  stats, mount,
+  stats, mount, presentationStats, installPresentation,
+  removePresentation() { presentation = undefined; const panel = document.querySelector<VoicePanel>("compn3rd-voice-panel"); if (panel) panel.presentation = undefined; },
+  setLanguage(value: string) { language = value; for (const listener of languageListeners) listener(); },
+  reconnect() { const panel = document.querySelector("compn3rd-voice-panel")!; panel.remove(); document.body.append(panel); },
   request(operation: string, input: any = {}) { return context.peer!.request!(operation, input); },
   setWorkerStatus(status: Worker["status"]) {
     const worker = workspaceWorkers.get(context.workspace.id)![0];

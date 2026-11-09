@@ -81,6 +81,13 @@ test("dependency-sources: recorded bundle inputs and embedded modules match inst
     for (const input of Object.keys(result.metafile.inputs)) if (input.includes("node_modules/")) inputs.add(input);
   }
   assert.deepEqual([...inputs].sort(), sources.bundledInputs);
+  const host = sources.packages.find(item => item.name === "@jmfederico/pi-web");
+  assert.equal(host.publicApiArtifacts.length, 2, "include the public API's catalog helper source/artifact evidence");
+  for (const artifact of host.publicApiArtifacts) {
+    const bytes = await readFile(`node_modules/@jmfederico/pi-web/${artifact.path}`);
+    assert.equal(bytes.length, artifact.bytes);
+    assert.equal(sha256(bytes), artifact.sha256);
+  }
   const map = JSON.parse(await readFile("node_modules/@huggingface/transformers/dist/transformers.web.js.map", "utf8"));
   const embedded = map.sources.flatMap((path, index) => path.includes("/node_modules/") ? [{ path, content: map.sourcesContent[index] }] : []);
   assert.equal(embedded.length, 1);

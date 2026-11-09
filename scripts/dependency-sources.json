@@ -208,24 +208,24 @@
     {
       "id": "pi-web",
       "repository": "https://github.com/jmfederico/pi-web",
-      "revision": "29f0ace6d955a458a947bb0f03673fa069afb8da",
-      "url": "https://codeload.github.com/jmfederico/pi-web/tar.gz/29f0ace6d955a458a947bb0f03673fa069afb8da",
-      "archive": "pi-web-29f0ace6d955a458a947bb0f03673fa069afb8da.tar.gz",
-      "bytes": 3295233,
-      "sha256": "93df459b89b761df65cf2757ba16327b4d5b15413855caac25b10aa596ea7137",
-      "root": "pi-web-29f0ace6d955a458a947bb0f03673fa069afb8da",
+      "revision": "cb199ca4800e0053e2b0c7ab18a7354661eb6e5f",
+      "url": "https://codeload.github.com/jmfederico/pi-web/tar.gz/cb199ca4800e0053e2b0c7ab18a7354661eb6e5f",
+      "archive": "pi-web-cb199ca4800e0053e2b0c7ab18a7354661eb6e5f.tar.gz",
+      "bytes": 3541752,
+      "sha256": "59d2af257d70c96285c43e460131e44afe2b601c9e42c7af8f00e459461c6eb9",
+      "root": "pi-web-cb199ca4800e0053e2b0c7ab18a7354661eb6e5f",
       "evidenceFiles": {
         "LICENSE": {
           "bytes": 1084,
           "sha256": "33224f23ad1e3dc3e6c3870c3b136013519e1d327aa795b090f47e02b0f38632"
         },
         "package.json": {
-          "bytes": 5567,
-          "sha256": "002397501c8dad904278a4a1145ca6ca54c6501b650744d2a912d43566f6b85e"
+          "bytes": 5337,
+          "sha256": "7f0799e5ca55e53fa513090ddfb0c80d54733f677f95f0dc21109c257252152b"
         },
         "package-lock.json": {
-          "bytes": 302904,
-          "sha256": "79f4ff16acad552b6cc9c1a7a8a189faf8f2f84fd547dc990a038b20d0011a47"
+          "bytes": 300071,
+          "sha256": "5c1e3fd2057e27e0980ca6814880fe23cf0964203d74792de1f69c22f28df3dd"
         },
         "tsconfig.build.json": {
           "bytes": 289,
@@ -235,13 +235,17 @@
           "bytes": 291,
           "sha256": "00ae5bb551364633ae462025e6cabb80c7fe6df73721afd0432b0cec79373353"
         },
+        "src/shared/pluginCatalogTypes.ts": {
+          "bytes": 8999,
+          "sha256": "52bbe3e9dc008a073305f1eee56018d78c29bef2d0adabc547cc6fd68caad59c"
+        },
         "src/server-plugin-api.ts": {
-          "bytes": 32858,
-          "sha256": "013e1c0a7d0ceb6f3e06ee025b13caff767443825d158c46a10917dd9999f25c"
+          "bytes": 36181,
+          "sha256": "ec3bcc4398509d3dd06aebe47e177eeb450d0a3eefcda33d7fa46c1b752b4472"
         },
         "src/shared/pluginApiTypes.ts": {
-          "bytes": 5863,
-          "sha256": "85f018e4d21798d1a0eecf548023b4993a7974bfd09555181c6254fa76386396"
+          "bytes": 7896,
+          "sha256": "00cdd70e08b7466c496ce1b09a6aad1943fd488aed7d4a85681385ab4dd30451"
         }
       }
     },
@@ -380,16 +384,23 @@
     },
     {
       "name": "@jmfederico/pi-web",
-      "version": "1.202610.3",
+      "version": "1.202610.5",
       "sourceArchive": "pi-web",
       "sourceDirectory": ".",
-      "revisionEvidence": "npm release metadata gitHead; archive includes original source, build configuration and in-tree notices. Independently transpiling src/server-plugin-api.ts with installed TypeScript 5.9.3 (ES2022/ESNext) produced byte-identical public server-plugin-api.js; no host implementation was imported/executed.",
+      "revisionEvidence": "npm release metadata gitHead; archive includes original source, build configuration and in-tree notices. Independently transpiling src/server-plugin-api.ts and src/shared/pluginCatalogTypes.ts with installed TypeScript 5.9.3 (ES2022/ESNext) produced byte-identical public API JavaScript artifacts; no host implementation was imported/executed.",
       "sourceComparison": {},
-      "publicApiArtifact": {
-        "path": "dist/server-plugin-api.js",
-        "bytes": 16092,
-        "sha256": "dac8ed7850a7b892f017df024a46e307ec4b156498a19d48aefbc4b6619dba24"
-      }
+      "publicApiArtifacts": [
+        {
+          "path": "dist/server-plugin-api.js",
+          "bytes": 17002,
+          "sha256": "84a6631d1b97ab3c8e7605d95cdcc0b1e05994afae7bcf5458fbf42e3ea7687c"
+        },
+        {
+          "path": "dist/shared/pluginCatalogTypes.js",
+          "bytes": 6614,
+          "sha256": "e02ae0f71da79748c60db2b9ebbf28d3ebcd81426095a96e603908b50639a61c"
+        }
+      ]
     }
   ],
   "embeddedPackages": [
@@ -654,6 +665,7 @@
   "bundledInputs": [
     "node_modules/@huggingface/transformers/dist/transformers.web.js",
     "node_modules/@jmfederico/pi-web/dist/server-plugin-api.js",
+    "node_modules/@jmfederico/pi-web/dist/shared/pluginCatalogTypes.js",
     "node_modules/@lit/reactive-element/css-tag.js",
     "node_modules/@lit/reactive-element/reactive-element.js",
     "node_modules/lit-element/lit-element.js",

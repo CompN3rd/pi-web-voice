@@ -808,6 +808,35 @@ try {
   assert.match(await page.getByRole("region", { name: "Exact instruction", exact: true }).innerText(), /All three active or uncertain slots/);
   assert.equal(await page.evaluate(() => fixture.stats.instructions), 0); checks++;
 
+  // Public presentation integration: late registration, live language updates,
+  // escaped translated labels, theme tokens, replacement, disconnect/reconnect.
+  await reset(); await propose("Locale test", "Do not alter this exact instruction");
+  await page.evaluate(() => fixture.installPresentation());
+  await page.waitForFunction(() => fixture.presentationStats.roots === 1 && fixture.presentationStats.listeners === 1);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("compn3rd-voice-panel").shadowRoot.querySelector("button")).getPropertyValue("--fixture-shared-ui").trim()), "ready");
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("compn3rd-voice-panel").shadowRoot.querySelector(".danger")).borderTopColor), "rgb(123, 12, 34)"); checks++;
+  await page.evaluate(() => fixture.setLanguage("ar"));
+  await page.getByRole("heading", { name: "Mesa de voz", exact: true }).waitFor();
+  assert.equal(await page.locator("compn3rd-voice-panel").getAttribute("dir"), "rtl");
+  await button("<img src=x onerror=alert(1)>").waitFor();
+  assert.equal(await page.locator("compn3rd-voice-panel").locator("img").count(), 0);
+  assert.equal(await page.getByLabel("Exact proposal", { exact: true }).locator("pre").innerText(), "Do not alter this exact instruction");
+  assert.equal(await page.evaluate(() => fixture.stats.instructions + fixture.stats.captures + fixture.stats.spoken.length), 0); checks++;
+  await page.evaluate(() => fixture.installPresentation(false));
+  await page.getByRole("heading", { name: "Your voice desk", exact: true }).waitFor();
+  assert.deepEqual(await page.evaluate(() => [fixture.presentationStats.roots, fixture.presentationStats.releases, fixture.presentationStats.listeners]), [1, 1, 0]); checks++;
+  await page.evaluate(() => fixture.reconnect());
+  await page.waitForFunction(() => fixture.presentationStats.roots === 1 && fixture.presentationStats.releases === 2);
+  assert.equal(await page.evaluate(() => fixture.presentationStats.registrations), 1); checks++;
+  await page.evaluate(() => fixture.removePresentation());
+  await page.waitForFunction(() => fixture.presentationStats.roots === 0 && fixture.presentationStats.releases === 3);
+  assert.equal(await page.locator("compn3rd-voice-panel").getAttribute("dir"), null); checks++;
+  await page.evaluate(() => fixture.installPresentation());
+  await page.waitForFunction(() => fixture.presentationStats.roots === 1 && fixture.presentationStats.listeners === 1);
+  await page.evaluate(() => fixture.unmount());
+  await page.waitForFunction(() => fixture.presentationStats.roots === 0 && fixture.presentationStats.listeners === 0);
+  assert.equal(await page.evaluate(() => fixture.presentationStats.releases), 4); checks++;
+
   assert.deepEqual(errors, []); assert.deepEqual(blockedNetwork, []); checks++;
   console.log(`Browser fixture: ${checks} checks passed (real LocalRecognizer with fake PCM/runtime, real model output controller with fake Web Audio/TTS runtime and host, mobile viewport, all networking intercepted; no model downloads or live acceptance).`);
 } finally { await browser.close(); }

@@ -22,7 +22,7 @@ archives do **not** populate git submodules.
 | @huggingface/transformers | 3.8.1 | `2ec882e739e4cb461f8d440d4d7394cbf5372429` |
 | onnxruntime-common | 1.21.0 | `e0b66cad282043d4377cea5269083f17771b6dfc` |
 | onnxruntime-web | 1.22.0-dev.20250409-89f8206ba4 | `89f8206ba4f1c22c39e0297fb55272e8ce8cd7d0` |
-| @jmfederico/pi-web | 1.202610.3 | `29f0ace6d955a458a947bb0f03673fa069afb8da` |
+| @jmfederico/pi-web | 1.202610.5 | `cb199ca4800e0053e2b0c7ab18a7354661eb6e5f` |
 | @huggingface/jinja **embedded in Transformers** | 0.5.3 | `f5d9f06cc86cf89deeee8bfa371eee3620a2e8b1` |
 
 Lit, Transformers and Pi Web revisions come from the exact npm release's

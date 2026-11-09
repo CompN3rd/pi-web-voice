@@ -104,10 +104,9 @@ def verify(source_directory, package_directory):
                             if member(source, source_path) != content.encode():
                                 raise ValueError(f"Source map differs: {name}/{path}: {origin}")
                             count += 1
-                    if "publicApiArtifact" in pkg:
-                        expected = pkg["publicApiArtifact"]
+                    for expected in pkg.get("publicApiArtifacts", []):
                         if artifact(member(package, "package/" + expected["path"])) != {k: expected[k] for k in ("bytes", "sha256")}:
-                            raise ValueError("Pi Web public API artifact changed")
+                            raise ValueError(f"Pi Web public API artifact changed: {expected['path']}")
                     if name == "@huggingface/transformers":
                         mapping = json.loads(member(package, "package/dist/transformers.web.js.map"))
                         embedded = [(origin, content) for origin, content in zip(mapping["sources"], mapping["sourcesContent"], strict=True) if "/node_modules/" in origin]

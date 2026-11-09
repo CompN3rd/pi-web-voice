@@ -21,7 +21,7 @@ Generated package review used esbuild metadata and `npm pack --dry-run --json --
 | @huggingface/transformers | 3.8.1 | Apache-2.0 |
 | onnxruntime-web | 1.22.0-dev.20250409-89f8206ba4 | MIT plus third-party notices |
 | onnxruntime-common | 1.21.0 | MIT |
-| @jmfederico/pi-web | 1.202610.3 | MIT |
+| @jmfederico/pi-web | 1.202610.5 | MIT |
 
 The direct-input table is not exhaustive of upstream prebundles: the later
 [source inspection](dependency-sources.md) identifies embedded MIT

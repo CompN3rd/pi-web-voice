@@ -11,7 +11,7 @@ export const bundledLicenses = {
   "@huggingface/transformers": { version: "3.8.1", license: "Apache-2.0" },
   "onnxruntime-common": { version: "1.21.0", license: "MIT", file: "scripts/speech-licenses/ONNXRUNTIME-LICENSE" },
   "onnxruntime-web": { version: "1.22.0-dev.20250409-89f8206ba4", license: "MIT", file: "scripts/speech-licenses/ONNXRUNTIME-LICENSE" },
-  "@jmfederico/pi-web": { version: "1.202610.3", license: "MIT" },
+  "@jmfederico/pi-web": { version: "1.202610.5", license: "MIT" },
 };
 
 export function bundleInstallations(inputs) {
