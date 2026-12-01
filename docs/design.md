@@ -28,6 +28,10 @@ Kokoro worker → bounded mono 24 kHz PCM → owned Web Audio → phone speaker
 
 The phone loads application code from Pi Web and acquires speech assets through verified cache, explicit pinned public downloads or local file import; see [ADR 0001](adr/0001-browser-owned-speech-pack-acquisition.md). Approved task text goes to Pi Web and the worker's configured provider. Audio does not go to the Pi Web backend or an inference service. Local speech does **not** make text workers offline or change their provider billing/limits.
 
+## Existing chat
+
+Chat input is an API4 palette action; output is an entry message action on durable assistant text, not a reader of tool payloads or thinking. Neither action has a backend operation. A scoped dialog is invalidated on selection/route changes, off, hide and disposal. A snapshot of the chosen entry yields ordered, bounded spoken previews; the UI advances only on a completed section. Read enables that user-requested playback and synchronously resumes an owned, initially silent audio graph; on a cached mode switch, runtime creation waits for the coordinator handoff. Import stays explicitly separate and silent. Interrupt-to-reply waits for playback teardown, then offers dictation with the originating prompt handle without recording or sending. The desk’s distinct approval, prefix and preparation rules below are unchanged.
+
 ## Foreground voice desk and capability boundary
 
 This iteration turns the speech form into a bounded orchestration surface without adding an intent agent or widening dispatch authority. The route and microphone state lead a compact composer, followed by worker attention and deliberate playback. Pack download/import, storage inspection and diagnostics are progressive disclosures rather than the primary interaction. Controls retain keyboard access, visible focus and phone-width wrapping; intentional Review actions focus a heading rather than forcing the phone keyboard. Background polling never steals focus.

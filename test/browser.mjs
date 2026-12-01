@@ -1,3 +1,4 @@
+import { chatReadingChecks } from "./chat-reading-browser.mjs";
 import { chatDictationChecks } from "./chat-dictation-browser.mjs";
 import { chromium } from "playwright-core";
 import { build } from "esbuild";
@@ -16,7 +17,7 @@ const output = await build({
   plugins: [{ name: "fixture-local-recognizer", setup(build) {
     build.onResolve({ filter: /^\.\/audio\.ts$/ }, args => /\/src\/browser\/(?:index|chat-dictation)\.ts$/.test(args.importer.replaceAll("\\", "/"))
       ? { path: resolve("test/browser-fixture.ts") } : undefined);
-    build.onResolve({ filter: /^\.\/tts-runtime\.js$/ }, args => args.importer.replaceAll("\\", "/").endsWith("/src/browser/index.ts")
+    build.onResolve({ filter: /^\.\/tts-runtime\.js$/ }, args => /\/src\/browser\/(?:index|chat-reader)\.ts$/.test(args.importer.replaceAll("\\", "/"))
       ? { path: resolve("test/browser-fixture.ts") } : undefined);
   } }],
 });
@@ -839,6 +840,7 @@ try {
   assert.equal(await page.evaluate(() => fixture.presentationStats.releases), 4); checks++;
 
   checks += await chatDictationChecks(page, reset);
+  checks += await chatReadingChecks(page, reset);
   assert.deepEqual(errors, []); assert.deepEqual(blockedNetwork, []); checks++;
   console.log(`Browser fixture: ${checks} checks passed (real LocalRecognizer with fake PCM/runtime, real model output controller with fake Web Audio/TTS runtime and host, mobile viewport, all networking intercepted; no model downloads or live acceptance).`);
 } finally { await browser.close(); }

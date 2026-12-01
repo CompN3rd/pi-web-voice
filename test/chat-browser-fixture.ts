@@ -1,5 +1,5 @@
 import { html, svg } from "lit";
-import type { PluginRuntimeContext, PluginRuntimeState, PluginSelectionSnapshot } from "@jmfederico/pi-web/plugin-api";
+import type { MessageActionContext, PluginRuntimeContext, PluginRuntimeState, PluginSelectionSnapshot } from "@jmfederico/pi-web/plugin-api";
 import plugin from "../src/browser/index.ts";
 
 // Model API4 palette invocation, prompt selection/insertion and explicit host Send.
@@ -24,7 +24,13 @@ export function mountChat() {
   launch.onclick = () => { if (action.enabled?.(context())) void action.run(context()); };
   const sent: string[] = [], send = document.createElement("button"); send.textContent = "Send";
   send.onclick = () => { sent.push(input.value); input.value = ""; };
-  document.body.append(input, launch, send);
-  return { sent, unmountPrompt: () => input.remove(), abort: () => lifetime.abort(),
+  const reader = api.contributions.messageActions.find(a => a.id === "chat.listen")!;
+  const message: { role: MessageActionContext["message"]["role"]; entryId: string; text: string } = {
+    role: "assistant", entryId: "entry-1", text: "Warning: check your backup.\n```sh\ncommand example\n```\nDid the check pass?" };
+  const source = () => ({ machine: state.selectedMachine, workspace: state.selectedWorkspace, session: { ...state.selectedSession, busy: false }, message: { ...message }, prompt: context().prompt } as MessageActionContext);
+  const listen = document.createElement("button"); listen.textContent = reader.title;
+  listen.onclick = () => { const invocation = source(); if (reader.visible?.(invocation)) void reader.run(invocation); };
+  document.body.append(input, launch, send, listen);
+  return { sent, message, invokeRead: (overrides = {}) => reader.run({ ...source(), ...overrides }), visible: () => reader.visible?.(source()), unmountPrompt: () => input.remove(), abort: () => lifetime.abort(),
     select(id: string) { state.selectedSession!.id = id; for (const f of listeners) f(structuredClone(state)); } };
 }

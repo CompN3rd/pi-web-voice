@@ -106,6 +106,33 @@ test("ModelSpeechOutput is inert, separate preparation/enablement, never consult
   } finally { delete (globalThis as Record<string, unknown>).speechSynthesis; delete (globalThis as Record<string, unknown>).SpeechSynthesisUtterance; }
 });
 
+test("chat Read unlocks audio in the gesture but waits for safe handoff before loading from cache", async () => {
+  const f = fixture(), released = deferred<boolean>();
+  f.coordinator.acquire({ kind: "recognition", phase: "idle", release: () => released.promise });
+  const sources: unknown[] = [];
+  f.runtime.prepare = async (_progress, source) => { sources.push(source); };
+  f.output.setEnabled(true);
+  const read = f.output.speak("Hello.", { prepareCached: true });
+  assert.equal(f.audio.resumes, 1);
+  await flush(); assert.equal(f.counts().creates, 0); assert.deepEqual(f.texts, []);
+  released.resolve(true); await flush(); assert.deepEqual(sources, [{ source: "cache" }]);
+  f.audio.sources[0].end(); await read; await f.output.dispose();
+});
+
+test("chat Read never opens audio during recording or loads weights after Stop during handoff", async () => {
+  const f = fixture(), released = deferred<boolean>();
+  const active = { kind: "recognition" as const, phase: "active" as const, release: () => assert.fail() };
+  f.coordinator.acquire(active); f.output.setEnabled(true);
+  await assert.rejects(f.output.speak("No.", { prepareCached: true }), /busy/);
+  assert.equal(f.audio.resumes, 0); assert.equal(f.coordinator.owns(active), true);
+  f.coordinator.release(active);
+  f.coordinator.acquire({ kind: "recognition", phase: "idle", release: () => released.promise });
+  const read = f.output.speak("Hello.", { prepareCached: true }), rejected = assert.rejects(read);
+  await f.output.stop(); released.resolve(true); await rejected; await flush();
+  assert.equal(f.audio.closes, 1); assert.equal(f.counts().creates, 0);
+  assert.equal(f.coordinator.safe, true); assert.deepEqual(f.texts, []);
+});
+
 test("ModelSpeechOutput validates exact prefix and rejects repeated clicks without replacement/replay", async () => {
   const f = fixture(); await f.ready();
   for (const text of ["", " \n", "a".repeat(1001)]) await assert.rejects(f.output.speak(text), /prefix/);

@@ -126,6 +126,31 @@ export class ModelSpeechOutput {
     }
   }
 
+  private async load(operation: Operation, options: SpeechPreparation): Promise<void> {
+    this.publish("preparing");
+    this.check(operation);
+    const runtime = this.createRuntime();
+    // Defend against synchronous factory cancellation before assigning the resource.
+    try { this.check(operation); } catch (error) {
+      try { runtime.terminate(); } catch { this.dependencies.coordinator.latchUnsafe(); }
+      throw error;
+    }
+    this.runtime = runtime;
+    let initializing = false;
+    await this.pending(runtime.prepare(progress => {
+      if (this.operation !== operation || operation.abort.signal.aborted) return;
+      if (progress.phase !== "checking" && progress.phase !== "initializing") return;
+      this.progress = { phase: progress.phase };
+      for (const key of ["checkedBytes", "totalBytes"] as const) {
+        const value = progress[key];
+        if (Number.isSafeInteger(value) && value! >= 0 && value! <= 128_000_000) this.progress[key] = value;
+      }
+      if (progress.phase === "initializing" && !initializing) { initializing = true; this.deadline(operation, TTS_INITIALIZE_MS); }
+      this.publish("preparing");
+    }, options), operation);
+    this.check(operation);
+  }
+
   async prepare(options: SpeechPreparation = { source: "cache" }): Promise<void> {
     if (this.disposed || this.stopping || this.operation || !this.cancellationSafe) throw new Error("Speech is busy, disposed or unsafe");
     if (this.ready) return;
@@ -137,27 +162,7 @@ export class ModelSpeechOutput {
       const acquisition = this.dependencies.coordinator.acquire(this.owner);
       if (acquisition) await this.pending(acquisition, operation);
       this.check(operation);
-      this.publish("preparing");
-      this.check(operation);
-      const runtime = this.createRuntime();
-      // Defend against synchronous factory cancellation before assigning the resource.
-      try { this.check(operation); } catch (error) {
-        try { runtime.terminate(); } catch { this.dependencies.coordinator.latchUnsafe(); }
-        throw error;
-      }
-      this.runtime = runtime;
-      let initializing = false;
-      await this.pending(runtime.prepare(progress => {
-        if (this.operation !== operation || operation.abort.signal.aborted) return;
-        if (progress.phase !== "checking" && progress.phase !== "initializing") return;
-        this.progress = { phase: progress.phase };
-        for (const key of ["checkedBytes", "totalBytes"] as const) {
-          const value = progress[key];
-          if (Number.isSafeInteger(value) && value! >= 0 && value! <= 128_000_000) this.progress[key] = value;
-        }
-        if (progress.phase === "initializing" && !initializing) { initializing = true; this.deadline(operation, TTS_INITIALIZE_MS); }
-        this.publish("preparing");
-      }, options), operation);
+      await this.load(operation, options);
       this.check(operation);
       this.clear(operation);
       this.operation = undefined;
@@ -169,14 +174,20 @@ export class ModelSpeechOutput {
   }
 
   /** Invoke directly in a user gesture: AudioContext construction/resume precedes the first await. */
-  async speak(text: string): Promise<void> {
-    if (!this.ready || !this.enabled || this.operation || this.stopping || !this.dependencies.coordinator.owns(this.owner)) throw new Error("Enable and prepare speech before playback; busy requests are not queued");
+  async speak(text: string, { prepareCached = false } = {}): Promise<void> {
+    const cold = prepareCached && !this.ready;
+    if (!this.enabled || this.disposed || !this.cancellationSafe || this.operation || this.stopping || (!cold && (!this.ready || !this.dependencies.coordinator.owns(this.owner)))) throw new Error("Enable and prepare speech before playback; busy requests are not queued");
     if (typeof text !== "string" || !text.trim() || text.length > TTS_MAX_TEXT) throw new Error("Select a nonempty playback prefix of at most 1000 characters");
     const operation = this.begin();
-    this.currentState = "synthesizing";
+    this.currentState = cold ? "preparing" : "synthesizing";
     this.played = false;
-    this.deadline(operation, TTS_JOB_MS);
+    this.deadline(operation, cold ? TTS_PREPARE_MS : TTS_JOB_MS);
     try {
+      // Chat Read reserves the mode and resumes a silent graph in the gesture.
+      // Neither model loading nor PCM generation starts before safe handoff.
+      const acquisition = cold ? this.dependencies.coordinator.acquire(this.owner) : undefined;
+      if (acquisition) void acquisition.catch(() => {});
+      this.check(operation);
       const context = this.dependencies.createAudioContext();
       try { this.check(operation); } catch (error) {
         // A factory returning a resource after synchronous cancellation cannot be certified safe.
@@ -190,13 +201,25 @@ export class ModelSpeechOutput {
       gain.connect(context.destination);
       const resume = this.resume = Promise.resolve(context.resume());
       void resume.catch(() => {});
-      this.publish("synthesizing");
+      this.publish(cold ? "preparing" : "synthesizing");
       await this.pending(resume, operation, TTS_INACTIVITY_MS);
       this.check(operation);
       if (context.state !== "running") throw new Error("Audio is not running; tap Speak again after preparation");
       context.onstatechange = () => {
         if (this.operation === operation && context.state !== "running") operation.abort.abort(new Error("Audio interrupted"));
       };
+      if (cold) {
+        if (acquisition) await this.pending(acquisition, operation);
+        this.check(operation);
+        await this.load(operation, { source: "cache" });
+        this.check(operation);
+        this.clear(operation);
+        this.deadline(operation, TTS_JOB_MS);
+        this.progress = undefined;
+        this.currentState = "synthesizing";
+        this.publish("synthesizing");
+        this.check(operation);
+      }
       const count = await this.pending(this.runtime!.plan(text), operation, TTS_INACTIVITY_MS);
       this.check(operation);
       if (!Number.isSafeInteger(count) || count < 1 || count > TTS_MAX_CHUNKS) throw new Error("Invalid speech chunk count");

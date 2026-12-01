@@ -1,17 +1,9 @@
 import { LitElement, css, html } from "lit";
-import type { PluginAction, PluginActivationContext, PluginPromptEditor, PluginSelectionSnapshot } from "@jmfederico/pi-web/plugin-api";
+import type { PluginPromptEditor } from "@jmfederico/pi-web/plugin-api";
 import { LocalRecognizer, type SpeechPreparation } from "./audio.ts";
 import type { VoicePresentation } from "./presentation.js";
 
-// A prompt editor from a palette action is not a permanent handle to a session.
-// Compare a fresh public selection at the effect, not just at action invocation.
-export function chatKey(s: PluginSelectionSnapshot): string | undefined {
-  const session = s.selectedSession, w = s.selectedWorkspace;
-  if (!s.selectedMachine?.id || !w?.projectId || !w.id || !session?.id || session.pending || session.archived) return;
-  return JSON.stringify([s.selectedMachine.id, w.projectId, w.id, session.id]);
-}
-
-class ChatDictation extends LitElement {
+export class ChatDictation extends LitElement {
   private recognizer?: LocalRecognizer;
   private prompt?: PluginPromptEditor;
   private bound = () => false;
@@ -130,37 +122,3 @@ class ChatDictation extends LitElement {
   }
 }
 if (!customElements.get("compn3rd-chat-dictation")) customElements.define("compn3rd-chat-dictation", ChatDictation);
-
-export function chatDictation(host: PluginActivationContext, presentation: () => VoicePresentation | undefined) {
-  let element: ChatDictation | undefined, key: string | undefined, url = "";
-  const close = () => { element?.remove(); element = undefined; key = undefined; };
-  const valid = () => !!key && !host.lifetimeSignal.aborted && url === location.href && chatKey(host.selection!.getSnapshot()) === key;
-  const unsubscribe = host.selection?.subscribe(snapshot => { if (chatKey(snapshot) !== key) close(); });
-  // Basic selection does not include view changes. In Android Chromium even
-  // same-document push/replaceState navigations emit a Navigation API event.
-  const navigation = (window as Window & { navigation?: EventTarget }).navigation;
-  const events = new AbortController(), options = { signal: events.signal };
-  const dispose = () => { close(); unsubscribe?.(); events.abort(); };
-  navigation?.addEventListener("navigate", event => {
-    if ((event as Event & { destination?: { url: string } }).destination?.url !== url) close();
-  }, options);
-  for (const event of ["pagehide", "popstate", "hashchange"]) window.addEventListener(event, close, options);
-  host.lifetimeSignal.addEventListener("abort", dispose, options);
-  const action: PluginAction = {
-    id: "chat.dictate", title: "Dictate into chat", description: "Use the local microphone to edit the selected chat’s prompt", group: "Voice",
-    enabled: c => !!host.selection && !!chatKey(c.state) && c.state.mainView === "chat",
-    disabledReason: () => "Open a ready conversation in Chat with selection support.",
-    run: async c => {
-      const target = chatKey(c.state);
-      if (!target || target !== chatKey(host.selection?.getSnapshot() ?? {}) || c.state.mainView !== "chat" || host.lifetimeSignal.aborted || document.hidden) return;
-      if (!element?.isConnected || key !== target || !valid()) {
-        close(); key = target; url = location.href;
-        element = document.createElement("compn3rd-chat-dictation") as ChatDictation;
-        element.onDisconnect = () => { element = undefined; key = undefined; };
-        element.presentation = presentation(); document.body.append(element);
-      }
-      await element.open(c.prompt, valid);
-    },
-  };
-  return { action, dispose };
-}
