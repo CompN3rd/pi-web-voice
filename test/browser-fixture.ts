@@ -1,6 +1,6 @@
 import { html, render } from "lit";
 import { LocalRecognizer, type LocalRecognitionCallbacks, type LocalRecognitionDependencies } from "../src/browser/audio.ts";
-import "../src/browser/index.ts";
+import { mountChat } from "./chat-browser-fixture.ts";
 import type { WorkspacePanelContext } from "@jmfederico/pi-web/plugin-api";
 import type { Worker } from "../src/protocol.ts";
 import { pageSpeechCoordinator } from "../src/browser/speech-coordinator.js";
@@ -220,7 +220,7 @@ function mount(workspaceId = "workspace-a", sessionId?: string) {
 }
 mount();
 (globalThis as any).fixture = {
-  stats, mount, presentationStats, installPresentation,
+  stats, mount, mountChat, presentationStats, installPresentation,
   removePresentation() { presentation = undefined; const panel = document.querySelector<VoicePanel>("compn3rd-voice-panel"); if (panel) panel.presentation = undefined; },
   setLanguage(value: string) { language = value; for (const listener of languageListeners) listener(); },
   reconnect() { const panel = document.querySelector("compn3rd-voice-panel")!; panel.remove(); document.body.append(panel); },

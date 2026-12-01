@@ -30,7 +30,13 @@ Phone speaker ← Web Audio PCM ← local Kokoro worker ← result / saved quest
 - Recognition produces text, not autonomous tool calls. Choose a new task or exact worker follow-up and approve the exact instruction before it leaves the browser for dispatch.
 - Microphone audio is transient: it is not uploaded to Pi Web/an inference provider or persisted by the plugin.
 
-## Foreground voice workflow
+## Dictate into an existing chat
+
+In a ready conversation’s **Chat** view, open Pi’s action palette and choose **Dictate into chat**. Tap **Record question** and grant microphone access if prompted. **Finish dictation** (or the 20-second limit) stops capture; local recognition inserts text at the cursor. Review or edit it, then use **Pi’s normal Send**. There is no worker creation, model selection, or automatic submission. The action does not replace selected text. If the editor changes or insertion cannot be confirmed, check your draft; the dialog keeps the transcript available to copy instead of retrying.
+
+Record uses the verified recognition cache, preparing it as needed. If missing, use **English microphone setup** in the same dialog to download or import the pack, then tap Record. Setup alone never opens the mic. Cancel / voice off, hiding the page, or leaving the conversation discards active dictation. A completed insertion is an ordinary Pi draft. This chat input has mobile-width **fake-host** browser coverage, not Pixel or real-host acceptance. The separate Voice desk workflow is below.
+
+## Foreground voice desk workflow
 
 1. **Prepare once for the current audio mode.** Cached recognition preparation stays beside the microphone. On first use, open **Speech setup & storage** for explicit download or file import. Nothing records during preparation. Text always works without speech assets.
 2. **Talk, pause, refine.** Choose New task or an exact worker. Tap Start recording, then Finish. Optional **Finish on a pause** ends capture after speech energy and 1.2 seconds of quiet; it is an energy heuristic, not intent recognition. Noise can prevent ending and pauses can cut a thought short. The 20-second cap remains. Further recordings append thoughts to the editable draft; they never replace it silently or send it.

@@ -1,4 +1,5 @@
 import { LitElement, html, css } from "lit";
+import { chatDictation } from "./chat-dictation.js";
 import { repeat } from "lit/directives/repeat.js";
 import { appendDictation, attentionOrder, instructionTitle, needsAttention, replyEligible, statusLabel, targetKey, workerBriefing, workerCounts } from "./voice-desk.js";
 import type { PiWebPlugin, WorkspacePanelContext, JsonValue } from "@jmfederico/pi-web/plugin-api";
@@ -607,9 +608,11 @@ export default {
   activate(host) {
     let presentation: VoicePresentation | undefined;
     const localization = (host as typeof host & { localization?: OptionalLocalization }).localization;
+    const dictation = chatDictation(host, () => presentation);
     return {
+      dispose: dictation.dispose,
       start({ capabilities }) { presentation = createPresentation(capabilities.resolve(stylesheetIntegration), localization); },
-      contributions: { workspacePanels: [{ id: "voice", title: "Voice", order: 27,
+      contributions: { actions: [dictation.action], workspacePanels: [{ id: "voice", title: "Voice", order: 27,
         render: context => host.html`<compn3rd-voice-panel .context=${context} .presentation=${presentation}></compn3rd-voice-panel>`,
       }] },
     };
