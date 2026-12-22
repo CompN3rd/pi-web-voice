@@ -38,6 +38,8 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/ci.yml
+    with:
+      skip-package-smoke: true
 
   package:
     needs: checks
@@ -58,18 +60,18 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: npm run verify
+      - run: npm run build
       - name: Pack verified build once
         id: packed
         run: |
           set -euo pipefail
           node scripts/check-release.mjs
           mkdir release
-          npm pack ./v1 --ignore-scripts --pack-destination release
+          npm pack --ignore-scripts --pack-destination release
           packages=(release/*.tgz)
           test "${#packages[@]}" -eq 1
           test -f "${packages[0]}"
-          tar -tzf "${packages[0]}" | LC_ALL=C sort | diff -u <(printf 'package/%s\n' README.md dist/LICENSE dist/NOTICES.txt dist/browser/index.js dist/companion.js dist/server.js package.json) -
+          tar -tzf "${packages[0]}" | LC_ALL=C sort | diff -u <(printf 'package/%s\n' LICENSE README.md dist/NOTICES.txt dist/browser/index.js dist/companion.js dist/server.js package.json) -
           echo "filename=$(basename "${packages[0]}")" >> "$GITHUB_OUTPUT"
           echo "sha256=$(sha256sum "${packages[0]}" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
       - name: Validate isolated tarball publication shape
@@ -125,8 +127,8 @@ jobs:
             import fs from "node:fs";
             const pkg = JSON.parse(fs.readFileSync(0, "utf8"));
             if (pkg.private !== false || pkg.name !== "@compn3rd/pi-web-voice" || !/^\d+\.\d+\.\d+$/.test(pkg.version) || process.env.GITHUB_REF !== `refs/tags/v${pkg.version}`) throw new Error("Unexpected artifact release state/name/version");
-            if (pkg.repository?.url !== "git+https://github.com/CompN3rd/pi-web-voice.git" || pkg.repository.directory !== "v1") throw new Error("Unexpected artifact repository");
-            if (pkg.piWeb?.plugins?.length !== 1 || pkg.piWeb.plugins[0].id !== "voice" || pkg.piWeb.plugins[0].defaultEnabled !== false) throw new Error("Unexpected plugin");
+            if (pkg.repository?.url !== "git+https://github.com/CompN3rd/pi-web-voice.git" || pkg.repository.directory !== undefined) throw new Error("Unexpected artifact repository");
+            if (pkg.piWeb?.plugins?.length !== 1 || pkg.piWeb.plugins[0].id !== "voice" || pkg.piWeb.plugins[0].defaultEnabled !== true) throw new Error("Unexpected plugin");
           '
           test -z "${NODE_AUTH_TOKEN:-}${NPM_TOKEN:-}${NPM_ID_TOKEN:-}"
           test -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}"

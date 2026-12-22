@@ -4,26 +4,24 @@ import fs from "node:fs";
 import { checkRelease } from "../scripts/check-release.mjs";
 
 const read = file => JSON.parse(fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
-const root = read("package.json");
 const lock = read("package-lock.json");
-const candidate = read("v1/package.json");
-const pkg = { ...candidate, version: "1.0.0", private: false };
-const ref = "refs/tags/v1.0.0";
+const pkg = { ...read("package.json"), private: false };
+const ref = `refs/tags/v${pkg.version}`;
 
-test("only explicitly cleared stable v1 can ship, never the legacy root", () => {
-  assert.equal(root.private, true);
-  assert.doesNotThrow(() => checkRelease(pkg, root, lock, ref));
+test("release requires owner clearance, a stable tag and the locked dictation package", () => {
+  assert.doesNotThrow(() => checkRelease(pkg, lock, ref));
   for (const value of [true, undefined, "false", 0]) {
-    assert.throws(() => checkRelease({ ...pkg, private: value }, root, lock, ref), /Release blocked/);
+    assert.throws(() => checkRelease({ ...pkg, private: value }, lock, ref), /Release blocked/);
   }
-  for (const badRef of [undefined, "refs/heads/main", "refs/tags/v1.0.1", "refs/tags/v1.0.0-beta"]) {
-    assert.throws(() => checkRelease(pkg, root, lock, badRef), /matching stable/);
+  for (const badRef of [undefined, "refs/heads/main", "refs/tags/v0.0.0", `${ref}-beta`]) {
+    assert.throws(() => checkRelease(pkg, lock, badRef), /matching stable/);
   }
-  assert.throws(() => checkRelease({ ...pkg, version: "1.0.0-rc.2" }, root, lock, `${ref}-rc.2`), /matching stable/);
-  assert.throws(() => checkRelease(pkg, { ...root, private: false }, lock, ref), /Release blocked/);
-  assert.throws(() => checkRelease({ ...pkg, piWeb: root.piWeb }, root, lock, ref), /dictation/);
-  assert.throws(() => checkRelease({ ...pkg, name: "other" }, root, lock, ref), /package name/);
-  assert.throws(() => checkRelease({ ...pkg, repository: { ...pkg.repository, directory: "." } }, root, lock, ref), /repository metadata/);
-  assert.throws(() => checkRelease(pkg, root, { ...lock, packages: {} }, ref), /lock mismatch/);
-  assert.throws(() => checkRelease({ ...pkg, dependencies: { ws: "latest" } }, root, lock, ref), /tested ws/);
+  assert.throws(() => checkRelease({ ...pkg, version: `${pkg.version}-rc.1` }, lock, `${ref}-rc.1`), /matching stable/);
+  for (const plugin of [{ id: "compn3rd.voice", defaultEnabled: true }, { id: "voice", defaultEnabled: false }]) {
+    assert.throws(() => checkRelease({ ...pkg, piWeb: { plugins: [plugin] } }, lock, ref), /dictation/);
+  }
+  assert.throws(() => checkRelease({ ...pkg, name: "other" }, lock, ref), /package name/);
+  assert.throws(() => checkRelease({ ...pkg, repository: { ...pkg.repository, directory: "v1" } }, lock, ref), /repository metadata/);
+  assert.throws(() => checkRelease(pkg, { ...lock, packages: {} }, ref), /lock mismatch/);
+  assert.throws(() => checkRelease({ ...pkg, dependencies: { ws: "latest" } }, lock, ref), /tested ws/);
 });

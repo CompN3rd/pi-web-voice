@@ -6,6 +6,11 @@ on:
   pull_request:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      skip-package-smoke:
+        description: Skip the SDK package smoke test for the npm release workflow
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -23,13 +28,15 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: npm run verify
+      - name: Verify source and build
+        run: npm run verify:build
+      - name: Smoke-test packaged entrypoints
+        if: ${{ !inputs.skip-package-smoke }}
+        run: npm run test:package:smoke
       - name: Install locked Playwright Chromium
         run: node node_modules/playwright-core/cli.js install --with-deps chromium
-      - name: Locate Chromium
-        run: node --input-type=module -e 'import { chromium } from "playwright-core"; import fs from "node:fs"; fs.appendFileSync(process.env.GITHUB_ENV, `VOICE_BROWSER_EXECUTABLE=${chromium.executablePath()}\n`);'
-      - run: npm run test:browser
-      - run: npm run test:runtime
+      - name: Test the verified browser bundle
+        run: node test/browser.mjs
       - run: git diff --check
 
   compatibility:

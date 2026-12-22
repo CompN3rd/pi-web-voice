@@ -1,12 +1,14 @@
 # Releasing @compn3rd/pi-web-voice
 
-Only **`v1/`** ships. The root is a permanently private build project and archived voice desk. Never run a root publish or include the model packs. Publishing does not install, activate or restart Pi Web.
+The root package is the dictation plugin. Keep the checkout private until the owner clears a release. Publishing does not install, activate or restart Pi Web.
 
 ## Before creating a package
 
-1. Record [v1 acceptance](dictation-v1.md#validation-and-release-boundary) for the installed host, actual transcription and target devices, including cancellation, privacy and billing checks. Review the [upstream MIT notices](../THIRD_PARTY.md#v1-dictation). Obtain explicit owner clearance. Synthetic CI is not live acceptance.
-2. In the approved release change only, set `v1/package.json` to the stable version and `private: false`. Review installation instructions in both READMEs. Keep `voice` disabled by default. Do not bump the root to match: its lock pins build tools and the tested `ws` version, not the v1 release number.
-3. On Node 24 run `npm run verify`, `npm run test:browser` with `VOICE_BROWSER_EXECUTABLE`, `npm run pack:v1`, and `GITHUB_REF=refs/tags/v1.0.0 node scripts/check-release.mjs` (substitute the approved version). Inspect the seven files in the new tarball. Merge to main and wait for CI before starting the time-limited npm setup.
+1. Review the [upstream MIT notices](../THIRD_PARTY.md) and obtain explicit owner clearance.
+2. In the approved release change only, set the stable version in `package.json` and `package-lock.json`, and set `private: false` in `package.json`. Keep `voice` enabled by default; this does not start recording.
+3. On Node 24 run `npm run verify:build` and `npm run test:browser`. The npm workflow skips the SDK package smoke test; ordinary CI and local `npm run verify` still run it. Run `GITHUB_REF=refs/tags/v<version> node scripts/check-release.mjs` with the approved version and `npm pack --ignore-scripts --dry-run` to inspect the package. Merge to main and wait for CI.
+
+Live testing can happen after publication. See [live validation](design.md#validation-and-release-boundary) for suggested checks. Synthetic CI is not live acceptance.
 
 ## First publication only — owner at the keyboard
 
@@ -38,6 +40,6 @@ Leave separate dist-tag management off. Require 2FA and disallow traditional tok
 ## Each release
 
 1. With explicit authorization, push an annotated `v<version>` tag at the approved main commit. A manual dispatch must also target that tag. Branch pushes run CI only.
-2. [Publish npm release](../.github/workflows/publish.yml) checks the tag and main ancestry, runs reusable CI, verifies and packs `./v1`, checks the exact file list and dry-runs in isolation. Dry-run is not proof of OIDC permission.
+2. [Publish npm release](../.github/workflows/publish.yml) checks the tag and main ancestry, runs reusable CI without the SDK package smoke test, builds and packs the root package, checks the exact file list and dry-runs in isolation. Dry-run is not proof of OIDC permission.
 3. Inspect the run and its `npm-package` artifact. **Approving the GitHub `npm` deployment authorizes immediate public publication.** No second npm approval. Only this job gets `id-token: write`; it verifies the artifact hash, manifest and plugin identity and publishes with provenance without checking out source or running package scripts.
-4. Check `npm view @compn3rd/pi-web-voice@1.0.0 version dist.integrity dist.attestations` against the approved tarball and verify provenance points to the tagged commit and workflow. Only then publish the GitHub release. On failure check registry state before retrying; never overwrite a release, move a tag without approval, or fall back to credentials.
+4. Check `npm view @compn3rd/pi-web-voice@<version> version dist.integrity dist.attestations` against the approved tarball and verify provenance points to the tagged commit and workflow. Only then publish the GitHub release. On failure check registry state before retrying; never overwrite a release, move a tag without approval, or fall back to credentials.
