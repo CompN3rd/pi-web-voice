@@ -1,22 +1,43 @@
-# CI and future npm publishing
+# Releasing @compn3rd/pi-web-voice
 
-The repository uses the tag-release pattern from the sibling `pi-web-automations` repository, with pinned action revisions, Node 24, least-privilege jobs, a GitHub `npm` environment, and npm trusted publishing (OIDC). No npm token secret is used.
+Only **`v1/`** ships. The root is a permanently private build project and archived voice desk. Never run a root publish or include the model packs. Publishing does not install, activate or restart Pi Web.
 
-## What runs automatically
+## Before creating a package
 
-- Pushes to `main`, pull requests, or manual CI dispatch: `npm ci --ignore-scripts`, `npm run verify`, locked Playwright Chromium installation, browser tests, and the pinned recognition-runtime browser checks. Speech weights are not downloaded and no paid provider is contacted.
-- A `v*` tag push or manual publish dispatch: release checks first, then reusable CI, a verified package build, and publication of the hash-checked tarball via OIDC. Manual dispatch must select a matching tag, not a branch.
-- Release checks require a stable `v<package.json version>` tag on `main` history, consistent lockfile identity, the confirmed repository URL, and **explicit `private: false`**. The publication job rechecks the package identity and privacy state from the actual artifact.
+1. Record [v1 acceptance](dictation-v1.md#validation-and-release-boundary) for the installed host, actual transcription and target devices, including cancellation, privacy and billing checks. Review the [upstream MIT notices](../THIRD_PARTY.md#v1-dictation). Obtain explicit owner clearance. Synthetic CI is not live acceptance.
+2. In the approved release change only, set `v1/package.json` to the stable version and `private: false`. Update the private-candidate assertions in `scripts/build-v1.mjs` and `test/v1-package.mjs`, plus candidate wording and installation instructions in both READMEs. Keep `compn3rd.dictation` disabled by default. Do not bump the root to match: its lock pins build tools and the tested `ws` version, not the v1 release number.
+3. On Node 24 run `npm run verify`, `npm run test:browser` with `VOICE_BROWSER_EXECUTABLE`, `npm run pack:v1`, and `GITHUB_REF=refs/tags/v1.0.0 node scripts/check-release.mjs` (substitute the approved version). Inspect the seven files in the new tarball. Merge to main and wait for CI before starting the time-limited npm setup.
 
-**The current prototype cannot publish.** It remains private with unresolved acceptance/licensing gates. Ordinary pushes never publish, and creating a tag does not bypass those gates. `test/release.test.mjs` asserts the current prototype remains blocked.
+## First publication only — owner at the keyboard
 
-## Owner setup before the first release
+Verify [GitHub environment npm](https://github.com/CompN3rd/pi-web-voice/settings/environments): **tags `v*` only**, required reviewer **CompN3rd**, self-review allowed. Do not add a token secret.
 
-1. Complete isolated Node 24 host, real model/device and licensing/redistribution qualification. Obtain explicit owner release approval. See `validation.md`, `voice-desk-validation.md` and `tts-qualification.md`.
-2. Confirm source visibility and redistribution permission. The repository was private during pipeline setup and was subsequently made PUBLIC at the owner's explicit request. The npm package remains private. See `licensing-audit.md` for the distinction between source publication and unqualified executable-pack redistribution. Confirm provenance requirements before using the workflow's public npm/provenance publication mode.
-3. Configure the GitHub **npm** environment with the desired required reviewers and release-tag restrictions, subject to the repository's GitHub plan. Do not treat an environment name alone as an approval gate.
-4. Configure the npm package's GitHub Actions trusted publisher for owner **CompN3rd**, repository **pi-web-voice**, workflow filename **publish.yml**, environment **npm**. If npm requires package creation/bootstrap before trusted-publisher configuration, perform that as a separately approved release operation. No token fallback is provided.
-5. In an approved release-preparation change, set `private` to `false`, add repository URL `git+https://github.com/CompN3rd/pi-web-voice.git`, update package/lock versions together, and replace the prototype-only test assertion with the approved release-state policy. Review all other gates; editing metadata is not acceptance evidence.
-6. Merge and verify CI. Push the matching stable version tag from the approved commit on `main` history. The npm environment and trusted publisher must be ready first. Verify the published version, integrity and provenance before announcing a release.
+Check whether the package already exists under your npm account. If it does, verify ownership and skip creation. Otherwise, [staging a new name](https://docs.npmjs.com/cli/v11/commands/npm-stage/) creates a **public placeholder**. Only when ready, use a current npm CLI with `npm stage` support, logged in as `compn3rd` with 2FA on your own machine. In a new empty directory outside this checkout, stage only a disposable manifest, never the real version:
 
-CI installation is ephemeral runner tooling, not installation/activation of the plugin into a Pi Web instance. Publishing does not activate or restart any live daemon. The repository workflow files do not configure npm account trust or GitHub environment protection by themselves.
+```sh
+npm whoami --registry=https://registry.npmjs.org/
+# Stop unless the account is compn3rd.
+printf '%s\n' '{"name":"@compn3rd/pi-web-voice","version":"0.0.0-bootstrap.1","description":"Name reservation only; do not approve"}' > package.json
+npm stage publish --access public --ignore-scripts --registry=https://registry.npmjs.org/
+```
+
+Do **not** approve the bootstrap stage. A pending stage reserves its version. Remove that pending stage after the real release; do not unpublish the package.
+
+On [npm package settings](https://www.npmjs.com/package/@compn3rd/pi-web-voice/access) → **Trusted publishing**, add **GitHub Actions**:
+
+| Field | Value |
+| --- | --- |
+| Organization or user | `CompN3rd` |
+| Repository | `pi-web-voice` |
+| Workflow filename | `publish.yml` |
+| Environment | `npm` |
+| Allowed action | Direct `npm publish`, not stage-only |
+
+Leave separate dist-tag management off. Require 2FA and disallow traditional tokens. A new [trusted publisher](https://docs.npmjs.com/trusted-publishers/) must successfully publish within **two days** or be recreated.
+
+## Each release
+
+1. With explicit authorization, push an annotated `v<version>` tag at the approved main commit. A manual dispatch must also target that tag. Branch pushes run CI only.
+2. [Publish npm release](../.github/workflows/publish.yml) checks the tag and main ancestry, runs reusable CI, verifies and packs `./v1`, checks the exact file list and dry-runs in isolation. Dry-run is not proof of OIDC permission.
+3. Inspect the run and its `npm-package` artifact. **Approving the GitHub `npm` deployment authorizes immediate public publication.** No second npm approval. Only this job gets `id-token: write`; it verifies the artifact hash, manifest and plugin identity and publishes with provenance without checking out source or running package scripts.
+4. Check `npm view @compn3rd/pi-web-voice@1.0.0 version dist.integrity dist.attestations` against the approved tarball and verify provenance points to the tagged commit and workflow. Only then publish the GitHub release. On failure check registry state before retrying; never overwrite a release, move a tag without approval, or fall back to credentials.

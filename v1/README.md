@@ -2,7 +2,7 @@
 
 Private release candidate. **Audio goes to OpenAI.** This is not the previous local Whisper/Kokoro prototype. It runs an unmodified transcriber from Luan Santos’s [@luan.sh/pi-voice 0.1.0](https://www.npmjs.com/package/@luan.sh/pi-voice/v/0.1.0) inside a Pi companion, not its TUI, Rust helper or LAN page. No Pi Web patch, second listener or separate speech API key is required. The coding model is unchanged. An existing Codex login does **not** establish transcription entitlement or price; check your account before recording.
 
-**Credits:** Luan’s extension adapted its dictation from Igor Warzocha’s [howaboua-pi-stuff voice work](https://github.com/IgorWarzocha/howaboua-pi-stuff/tree/a88a72bc68d133b6648da133ea9056cda70cf0c5/packages/pi-codex-conversion). This package includes both authors’ MIT licenses in [`dist/NOTICES.txt`](dist/NOTICES.txt).
+**Credits:** Luan’s extension adapted its dictation from Igor Warzocha’s [howaboua-pi-stuff voice work](https://github.com/IgorWarzocha/howaboua-pi-stuff/tree/a88a72bc68d133b6648da133ea9056cda70cf0c5/packages/pi-codex-conversion). This package includes both authors’ MIT licenses in `dist/NOTICES.txt` ([source and license details](https://github.com/CompN3rd/pi-web-voice/blob/main/THIRD_PARTY.md#v1-dictation)).
 
 ## Use
 

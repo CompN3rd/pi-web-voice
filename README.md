@@ -1,16 +1,23 @@
 # Pi Web Voice
 
-**v1: editable Codex dictation for Pi Web.** [Operator guide](v1/README.md) · [Architecture and validation](docs/dictation-v1.md) · [Package manifest](v1/package.json)
+**Dictate into an existing Pi Web chat.** Review your words as a removable attachment or edit them in the draft. Only Pi’s normal **Send** submits the prompt.
+
+[Setup and usage](v1/README.md) · [Architecture and privacy](docs/dictation-v1.md) · [Release checklist](docs/releasing.md)
+
+> **Private candidate · `@compn3rd/pi-web-voice`** — Not yet published. Audio travels through the selected Pi machine to OpenAI using that machine’s Pi Codex login. Check access and billing before recording. The plugin is disabled by default.
 
 In a hosted chat choose **Dictate reply**, tap **Record**, speak, then **Finish**. Review and **Attach transcript**, then type a short instruction and use Pi's ordinary Send. Uncheck **Attach to prompt** before recording for editable insertion. A workspace tool also supports ready chats without a saved message. No Pi Web patch or separate phone server. Dictation only, not a full voice call.
 
 **Credits:** v1 uses the transcription engine from Luan Santos’s [`@luan.sh/pi-voice`](https://pi.luan.sh/packages/pi-voice/). That project adapted its dictation from Igor Warzocha’s [`howaboua-pi-stuff`](https://github.com/IgorWarzocha/howaboua-pi-stuff/tree/a88a72bc68d133b6648da133ea9056cda70cf0c5/packages/pi-codex-conversion) voice work. Both MIT notices are preserved; see [source and license details](THIRD_PARTY.md#v1-dictation).
 
-**Privacy change:** with explicit recording, microphone audio goes through the selected Pi machine to OpenAI using that machine's Pi Codex login. Access and billing are not verified. The private candidate is disabled by default; no live deployment is implied.
+## Development (v1)
 
 From the repository root with Node 24 and locked development dependencies: `npm run verify`, `npm run test:browser` (set `VOICE_BROWSER_EXECUTABLE`), `npm run pack:v1`. **Install only the inspected v1 tarball**, not the checkout or a root `npm pack`. The root manifest and `dist/` are retained for legacy reproducibility; v1 builds to `v1/dist/` and ships no legacy code, models or workers.
 
 ---
+
+<details>
+<summary>Archived 0.1 prototype — browser-local speech, not included in v1</summary>
 
 ## Archived 0.1 prototype — not the v1 workflow
 
@@ -156,3 +163,5 @@ use MIT; third-party code/assets retain their own terms. See [third-party notice
 and the [licensing audit](docs/licensing-audit.md). Public source does not clear
 redistribution of the unqualified speech packs. A [new source-built English phonemizer candidate](docs/phonemizer-candidate.md)
 now replaces the untraceable production phonemizer pin and supplies traceable native/build sources and real browser checks. TTS is import-only; old packs require re-export/re-import. Source-aware assembly includes application sources, pinned dependency package archives and [full immutable upstream source/build archives](docs/dependency-sources.md), with checked source comparisons and explicit native-source/combined-work/release gates. No live deployment or release is approved.
+
+</details>

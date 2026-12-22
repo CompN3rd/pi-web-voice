@@ -3,6 +3,14 @@
   "version": "1.0.0-rc.2",
   "description": "Editable Codex dictation for existing Pi Web chats",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CompN3rd/pi-web-voice.git",
+    "directory": "v1"
+  },
+  "homepage": "https://github.com/CompN3rd/pi-web-voice#readme",
+  "bugs": { "url": "https://github.com/CompN3rd/pi-web-voice/issues" },
+  "publishConfig": { "access": "public", "registry": "https://registry.npmjs.org/" },
   "type": "module",
   "license": "MIT",
   "engines": { "node": ">=24" },
