@@ -126,7 +126,7 @@ jobs:
             const pkg = JSON.parse(fs.readFileSync(0, "utf8"));
             if (pkg.private !== false || pkg.name !== "@compn3rd/pi-web-voice" || !/^\d+\.\d+\.\d+$/.test(pkg.version) || process.env.GITHUB_REF !== `refs/tags/v${pkg.version}`) throw new Error("Unexpected artifact release state/name/version");
             if (pkg.repository?.url !== "git+https://github.com/CompN3rd/pi-web-voice.git" || pkg.repository.directory !== "v1") throw new Error("Unexpected artifact repository");
-            if (pkg.piWeb?.plugins?.length !== 1 || pkg.piWeb.plugins[0].id !== "compn3rd.dictation" || pkg.piWeb.plugins[0].defaultEnabled !== false) throw new Error("Unexpected plugin");
+            if (pkg.piWeb?.plugins?.length !== 1 || pkg.piWeb.plugins[0].id !== "voice" || pkg.piWeb.plugins[0].defaultEnabled !== false) throw new Error("Unexpected plugin");
           '
           test -z "${NODE_AUTH_TOKEN:-}${NPM_TOKEN:-}${NPM_ID_TOKEN:-}"
           test -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}"

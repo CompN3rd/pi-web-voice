@@ -31,7 +31,7 @@ try {
     const session = { id: "s", archived: false, pending: false, busy: false, cwd: "/test" };
     const state = { mainView: "chat", selectedMachine: machine, selectedWorkspace: workspace, selectedSession: session };
     const listeners = new Set(), lifetime = new AbortController();
-    const api = plugin.activate({ html, svg, apiVersion: 4, pluginId: "compn3rd.dictation", runtimePluginId: "compn3rd.dictation",
+    const api = plugin.activate({ html, svg, apiVersion: 4, pluginId: "voice", runtimePluginId: "voice",
       signal: new AbortController().signal, lifetimeSignal: lifetime.signal,
       selection: { getSnapshot: () => structuredClone(state), subscribe: f => { listeners.add(f); return () => listeners.delete(f); } } });
     const input = document.querySelector("textarea");

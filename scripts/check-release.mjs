@@ -8,7 +8,7 @@ export function checkRelease(pkg, root, lock, ref) {
   if (!/^\d+\.\d+\.\d+$/.test(pkg.version) || ref !== `refs/tags/v${pkg.version}`) throw new Error("A matching stable version tag is required");
   if (pkg.repository?.url !== "git+https://github.com/CompN3rd/pi-web-voice.git" || pkg.repository.directory !== "v1") throw new Error("Unexpected repository metadata");
   const plugins = pkg.piWeb?.plugins;
-  if (plugins?.length !== 1 || plugins[0].id !== "compn3rd.dictation" || plugins[0].defaultEnabled !== false) throw new Error("Expected disabled dictation plugin only");
+  if (plugins?.length !== 1 || plugins[0].id !== "voice" || plugins[0].defaultEnabled !== false) throw new Error("Expected disabled dictation plugin only");
   if (lock.name !== root.name || lock.version !== root.version || lock.packages?.[""]?.version !== root.version) throw new Error("Root package/lock mismatch");
   const ws = pkg.dependencies?.ws;
   if (!ws || Object.keys(pkg.dependencies).length !== 1 || ws !== root.devDependencies.ws || ws !== lock.packages["node_modules/ws"]?.version) throw new Error("Runtime dependency differs from tested ws");

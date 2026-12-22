@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 // Keep the dictation package wholly separate from the frozen speech-pack build.
 const pkg = JSON.parse(await readFile("v1/package.json", "utf8"));
 assert.equal(typeof pkg.private, "boolean");
-assert.equal(pkg.piWeb.plugins[0].id, "compn3rd.dictation");
+assert.equal(pkg.piWeb.plugins[0].id, "voice");
 assert.equal(pkg.piWeb.plugins[0].defaultEnabled, false);
 assert.equal(pkg.dependencies.ws, JSON.parse(await readFile("node_modules/ws/package.json", "utf8")).version);
 await rm("v1/dist", { recursive: true, force: true });

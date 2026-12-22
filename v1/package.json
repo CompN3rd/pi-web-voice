@@ -19,7 +19,7 @@
   "pi": { "extensions": ["./dist/companion.js"] },
   "piWeb": {
     "plugins": [{
-      "id": "compn3rd.dictation",
+      "id": "voice",
       "defaultEnabled": false,
       "machineSpecific": true,
       "browserRoot": "dist/browser",

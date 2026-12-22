@@ -5,7 +5,7 @@ Only **`v1/`** ships. The root is a permanently private build project and archiv
 ## Before creating a package
 
 1. Record [v1 acceptance](dictation-v1.md#validation-and-release-boundary) for the installed host, actual transcription and target devices, including cancellation, privacy and billing checks. Review the [upstream MIT notices](../THIRD_PARTY.md#v1-dictation). Obtain explicit owner clearance. Synthetic CI is not live acceptance.
-2. In the approved release change only, set `v1/package.json` to the stable version and `private: false`. Review installation instructions in both READMEs. Keep `compn3rd.dictation` disabled by default. Do not bump the root to match: its lock pins build tools and the tested `ws` version, not the v1 release number.
+2. In the approved release change only, set `v1/package.json` to the stable version and `private: false`. Review installation instructions in both READMEs. Keep `voice` disabled by default. Do not bump the root to match: its lock pins build tools and the tested `ws` version, not the v1 release number.
 3. On Node 24 run `npm run verify`, `npm run test:browser` with `VOICE_BROWSER_EXECUTABLE`, `npm run pack:v1`, and `GITHUB_REF=refs/tags/v1.0.0 node scripts/check-release.mjs` (substitute the approved version). Inspect the seven files in the new tarball. Merge to main and wait for CI before starting the time-limited npm setup.
 
 ## First publication only — owner at the keyboard

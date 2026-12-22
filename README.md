@@ -12,7 +12,7 @@ In a hosted chat choose **Dictate reply**, tap **Record**, speak, then **Finish*
 
 ## Install v1
 
-Once [the npm release](https://www.npmjs.com/package/@compn3rd/pi-web-voice) is available, run `pi install npm:@compn3rd/pi-web-voice` on the selected machine. Enable `compn3rd.dictation` and its Pi companion. Schedule any required session-daemon restart outside active work: **it interrupts sessions and terminals**. See [operator setup](v1/README.md#operator-setup) for prerequisites and rollback.
+Once [the npm release](https://www.npmjs.com/package/@compn3rd/pi-web-voice) is available, run `pi install npm:@compn3rd/pi-web-voice` on the selected machine. Enable `voice` and its Pi companion. Schedule any required session-daemon restart outside active work: **it interrupts sessions and terminals**. See [operator setup](v1/README.md#operator-setup) for prerequisites and rollback.
 
 ## Development (v1)
 
