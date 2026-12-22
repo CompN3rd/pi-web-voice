@@ -10,7 +10,9 @@ import { Socket } from "node:net";
 
 const pkg = JSON.parse(await readFile("v1/package.json", "utf8"));
 const plugin = pkg.piWeb.plugins[0];
-assert.equal(pkg.private, true, "Private candidate: update only with explicit release clearance");
+assert.equal(pkg.private, false);
+assert.equal(pkg.repository.directory, "v1");
+assert.equal(pkg.publishConfig.access, "public");
 assert.equal(plugin.id, "compn3rd.dictation");
 assert.equal(plugin.defaultEnabled, false);
 const pack = spawnSync(process.execPath, [process.env.npm_execpath, "pack", "./v1", "--dry-run", "--json", "--ignore-scripts"], { encoding: "utf8" });

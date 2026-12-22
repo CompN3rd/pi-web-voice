@@ -4,15 +4,19 @@
 
 [Setup and usage](v1/README.md) · [Architecture and privacy](docs/dictation-v1.md) · [Release checklist](docs/releasing.md)
 
-> **Private candidate · `@compn3rd/pi-web-voice`** — Not yet published. Audio travels through the selected Pi machine to OpenAI using that machine’s Pi Codex login. Check access and billing before recording. The plugin is disabled by default.
+> **Privacy:** Audio travels through the selected Pi machine to OpenAI using that machine’s Pi Codex login. Check access and billing before recording. The plugin is disabled by default.
 
 In a hosted chat choose **Dictate reply**, tap **Record**, speak, then **Finish**. Review and **Attach transcript**, then type a short instruction and use Pi's ordinary Send. Uncheck **Attach to prompt** before recording for editable insertion. A workspace tool also supports ready chats without a saved message. No Pi Web patch or separate phone server. Dictation only, not a full voice call.
 
 **Credits:** v1 uses the transcription engine from Luan Santos’s [`@luan.sh/pi-voice`](https://pi.luan.sh/packages/pi-voice/). That project adapted its dictation from Igor Warzocha’s [`howaboua-pi-stuff`](https://github.com/IgorWarzocha/howaboua-pi-stuff/tree/a88a72bc68d133b6648da133ea9056cda70cf0c5/packages/pi-codex-conversion) voice work. Both MIT notices are preserved; see [source and license details](THIRD_PARTY.md#v1-dictation).
 
+## Install v1
+
+Once [the npm release](https://www.npmjs.com/package/@compn3rd/pi-web-voice) is available, run `pi install npm:@compn3rd/pi-web-voice` on the selected machine. Enable `compn3rd.dictation` and its Pi companion. Schedule any required session-daemon restart outside active work: **it interrupts sessions and terminals**. See [operator setup](v1/README.md#operator-setup) for prerequisites and rollback.
+
 ## Development (v1)
 
-From the repository root with Node 24 and locked development dependencies: `npm run verify`, `npm run test:browser` (set `VOICE_BROWSER_EXECUTABLE`), `npm run pack:v1`. **Install only the inspected v1 tarball**, not the checkout or a root `npm pack`. The root manifest and `dist/` are retained for legacy reproducibility; v1 builds to `v1/dist/` and ships no legacy code, models or workers.
+From the repository root with Node 24 and locked development dependencies: `npm run verify`, `npm run test:browser` (set `VOICE_BROWSER_EXECUTABLE`), `npm run pack:v1`. **For local builds, install only the inspected v1 tarball**, not the checkout or a root `npm pack`. The root manifest and `dist/` are retained for legacy reproducibility; v1 builds to `v1/dist/` and ships no legacy code, models or workers.
 
 ---
 

@@ -4,7 +4,7 @@
 
 ## Decision
 
-Use the existing host, not another phone app. The deliverable is a **private, disabled-by-default Pi package** with a browser entry, a paired server entry and a native Pi extension. V1 replaces neither the prompt editor nor the user's coding model. Its output is a removable text attachment by default, or an editable draft. No upstream change is required. The former local speech and worker project remains reproducible separately, not as a silent fallback.
+Use the existing host, not another phone app. The deliverable is a **disabled-by-default Pi package** with a browser entry, a paired server entry and a native Pi extension. V1 replaces neither the prompt editor nor the user's coding model. Its output is a removable text attachment by default, or an editable draft. No upstream change is required. The former local speech and worker project remains reproducible separately, not as a silent fallback.
 
 The API4 `PluginRuntimeContext` for a palette action has a prompt but no peer. A message action and a workspace panel have both. **Dictate reply** works on saved user/assistant messages. The **Open dictation** palette action selects the plugin's own workspace tool using its runtime-qualified ID. It does not record. On small screens the editor might not be mounted behind that tool. Check the draft before copying the transcript. A session must already be hosted; no session is created, resumed, or sent a bootstrap message. API4 cannot provide a permanent composer button; a generic host action slot would be a convenience, not a prerequisite.
 
@@ -50,9 +50,11 @@ From the root on Node 24, after preparing locked development dependencies:
 ```sh
 npm run verify             # typecheck, unit/asset suites, build v1 and smoke packed entries
 npm run test:browser       # set VOICE_BROWSER_EXECUTABLE to Chromium or Edge
-npm run pack:v1            # private .tgz from v1/, NOT npm pack at root
+npm run pack:v1            # release .tgz from v1/, NOT npm pack at root
 ```
 
 `npm run test:v1` runs focused unit tests. `npm run test:v1:browser` rebuilds and runs only the new browser flow. `test/v1-package.mjs` checks the tarball allowlist, loads the built server and companion with a simulated host, uses Pi's public ModelRuntime/ModelRegistry with memory-only synthetic OAuth, blocks network, and exercises the actual transcriber against a fake socket. `test/v1-browser.mjs` uses Chromium's synthetic mic and a real AudioWorklet on a phone-sized viewport against a fixture peer. Neither verifies the production host, real speech accuracy or provider access.
 
-Before live acceptance: arrange a maintenance window, verify plugin discovery and both actions in an isolated host, confirm Codex entitlement and cost, then test with a short non-sensitive phrase. Check Windows/Aura, Pixel over HTTPS, and a federated machine separately. Verify interruption during connection and transcription, permission denial, switch-away cancellation, draft conflicts, and that only a deliberate Send runs the coding agent. Do not publish, activate or restart a live daemon as part of automated verification.
+**1.0.0 acceptance:** The owner confirmed testing on the intended live host and devices with real Codex transcription, cancellation and review before Send. This is owner-reported, not an automated result. Specific host versions, devices, federation and billing details were not recorded.
+
+For future live acceptance: arrange a maintenance window, verify plugin discovery and both actions in an isolated host, confirm Codex entitlement and cost, then test with a short non-sensitive phrase. Check Windows/Aura, Pixel over HTTPS, and a federated machine separately. Verify interruption during connection and transcription, permission denial, switch-away cancellation, draft conflicts, and that only a deliberate Send runs the coding agent. Do not publish, activate or restart a live daemon as part of automated verification.

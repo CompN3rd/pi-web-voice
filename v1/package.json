@@ -1,8 +1,8 @@
 {
   "name": "@compn3rd/pi-web-voice",
-  "version": "1.0.0-rc.2",
+  "version": "1.0.0",
   "description": "Editable Codex dictation for existing Pi Web chats",
-  "private": true,
+  "private": false,
   "repository": {
     "type": "git",
     "url": "git+https://github.com/CompN3rd/pi-web-voice.git",
