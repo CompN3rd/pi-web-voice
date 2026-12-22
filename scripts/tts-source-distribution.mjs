@@ -71,6 +71,9 @@ export async function applicationSources(root = packageRoot) {
   if (!rootStat.isDirectory() || rootStat.isSymbolicLink()) throw Error("Source root must not be a symlink");
   const files = new Map();
   async function visit(path, explicit = false) {
+    // The independently packaged cloud companion has no part in the legacy
+    // TTS combined work. Do not traverse or copy its sources or fixtures.
+    if (path === "src/v1" || path === "scripts/build-v1.mjs" || path.startsWith("test/v1-")) return;
     if (forbidden.test(path) || path.split("/").some(part => ["node_modules", ".git", "__pycache__"].includes(part))) throw Error(`Forbidden source path: ${path}`);
     const stat = await lstat(join(root, path));
     if (stat.isSymbolicLink()) throw Error(`Source symlinks are not allowed: ${path}`);
@@ -194,7 +197,7 @@ export async function assembleTtsDistribution({ output, candidate, input, depend
       dependencyInventory: describe(await readFile(join(temporary, "DEPENDENCIES.json"))),
       upstreamSourceInventory: describe(await readFile(join(temporary, "UPSTREAM-SOURCES.json"))),
       remainingGates: [...dependencies.remainingGates, ...sources.remainingGates],
-      buildInstructions: "application/README.md and scripts/build.mjs; npm ci --ignore-scripts then npm run verify with Node 24+. Native recipe is inside phonemizer-source/source.tar.gz. Original per-file licenses remain; linked engine obligations are GPL-3.0-or-later. Review complete combined-source delivery and legal notices before conveyance."
+      buildInstructions: "In application/ with Node 24+, run npm ci --ignore-scripts then npm run verify:legacy. See README.md (Archived 0.1) and scripts/build.mjs. Native recipe is inside phonemizer-source/source.tar.gz. Original per-file licenses remain; linked engine obligations are GPL-3.0-or-later. Review complete combined-source delivery and legal notices before conveyance."
     };
     await writeFile(join(temporary, "DISTRIBUTION.json"), JSON.stringify(record, null, 2) + "\n");
     await writeFile(join(temporary, "README.txt"), "REVIEW REQUIRED — NOT RELEASE APPROVAL\nKeep this directory together. Engine source, exact working-tree application source, dependency package archives, full upstream source archives and notices accompany the executable candidate. See DISTRIBUTION.json / DEPENDENCIES.json / UPSTREAM-SOURCES.json for evidence and remaining native-source/combined-work gates. Upstream archives are not proof of exact native binary correspondence. No model pack is included unless packIncluded is true. Never convey a lone .pivoice as an approved distribution.\n");

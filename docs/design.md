@@ -1,4 +1,6 @@
-# Browser-local voice design
+# Browser-local voice design (archived 0.1)
+
+The active [v1 dictation design](dictation-v1.md) supersedes this document for `src/v1/` and `v1/`. V1 explicitly uses cloud transcription, never as an automatic fallback for this local workflow.
 
 ## Product direction
 

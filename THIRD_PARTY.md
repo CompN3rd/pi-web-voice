@@ -2,13 +2,20 @@
 
 The root MIT license covers original Pi Web Voice contributions. It does **not** relicense third-party code, tokenizer fixtures, model weights, voices, or runtime components. Package privacy and public-source availability are not exemptions from third-party obligations.
 
-## Public source tree
+## v1 dictation
+
+- **Luan Santos — [`@luan.sh/pi-voice@0.1.0`](https://pi.luan.sh/packages/pi-voice/).** The v1 companion uses the unmodified `src/dictation/transcriber.ts` and `src/wire-value.ts` from the [published release](https://registry.npmjs.org/@luan.sh/pi-voice/-/pi-voice-0.1.0.tgz). Luan’s [upstream MIT license](https://github.com/luan/agents/blob/3de573612e13b54002a8d71cbf66462e06f05b71/LICENSE) is retained in [`src/v1/luan/LUAN-LICENSE`](src/v1/luan/LUAN-LICENSE).
+- **Igor Warzocha — [`howaboua-pi-stuff`](https://github.com/IgorWarzocha/howaboua-pi-stuff/tree/a88a72bc68d133b6648da133ea9056cda70cf0c5).** Luan’s release credits this pinned revision for its adapted dictation and other voice code. See the [earlier transcriber in `pi-codex-conversion`](https://github.com/IgorWarzocha/howaboua-pi-stuff/blob/a88a72bc68d133b6648da133ea9056cda70cf0c5/packages/pi-codex-conversion/src/voice/dictation/transcriber.ts). [`src/v1/luan/HOWABOUA-LICENSE`](src/v1/luan/HOWABOUA-LICENSE) is the verbatim MIT notice carried by Luan’s release.
+
+The v1 package ships both full MIT texts in `v1/dist/NOTICES.txt`. Pi Web Voice supplies its own browser UI, capture, host bridge and provider compatibility shims; neither upstream extension is bundled in full.
+
+## Archived 0.1 public source tree
 
 - `test/fixtures/tts/tokenizer.json` and `tokenizer_config.json` are unmodified bytes from `onnx-community/Kokoro-82M-v1.0-ONNX`, revision `1939ad2a8e416c0acfeecc08a694d14ef25f2231`. The pinned [model card](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/blob/1939ad2a8e416c0acfeecc08a694d14ef25f2231/README.md) declares Apache-2.0. Full Apache-2.0 text is retained in `scripts/speech-licenses/KOKORO-JS-LICENSE`; this is a license-text location, not a claim that the tokenizer comes from the JavaScript package. Fixture hashes and sizes are in `scripts/tts-pack.json`. No model weights or voice binary are present in these fixtures.
 - The Kokoro adapter/text implementation references `kokoro-js@1.2.1` and the model's documented tensor/phoneme contract. Project modifications enforce verified assets, bounded input/output and conservative no-loss preflight rather than the upstream download, caching or truncation helpers. Upstream Apache-2.0 text is in `scripts/speech-licenses/KOKORO-JS-LICENSE`; attribution and external-component caveats are in `scripts/speech-licenses/TTS-NOTICE.txt`.
 - The eSpeak GPL text is included as a notice, **not an eSpeak implementation or a corresponding-source offer**. Including that text does not relicense this repository wholesale or establish the licensing of a future combined distribution.
 
-## Generated plugin package
+## Archived 0.1 generated plugin package
 
 `dist/THIRD_PARTY_NOTICES.txt` validates actual esbuild input installations (including nested package paths) and retains the complete reviewed inventory even during a partial speech build, so retained UI/server bundles never lose their notices. It includes the complete license text for each reviewed package: Lit and its BSD-3-Clause components; Apache-2.0 Transformers.js; MIT ONNX Runtime JavaScript; and the MIT public Pi Web helpers; and the MIT Jinja 0.5.3 implementation embedded in Transformers (not the separately installed 0.5.10). The build fails on an unreviewed package or changed package version/license. This is a bundled-code notice inventory, not a complete SBOM or legal clearance.
 

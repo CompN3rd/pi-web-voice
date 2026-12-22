@@ -1,4 +1,6 @@
-# Security and privacy boundary
+# Security and privacy boundary (archived 0.1)
+
+For **v1**, see [cloud dictation: trust boundary](dictation-v1.md#trust-boundary). The browser-local audio guarantees below do **not** apply to v1.
 
 ## Trust model
 

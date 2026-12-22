@@ -27,14 +27,33 @@ test("tts-source-distribution: allowlist preserves uncommitted bytes without rea
   await mkdir(join(root, "node_modules")); await writeFile(join(root, "node_modules/private"), "not source");
   const changed = Buffer.from("// exact uncommitted source\r\nexport const changed = true;\r\n");
   await writeFile(join(root, "src/uncommitted.ts"), changed);
+  await mkdir(join(root, "src/v1"));
+  await writeFile(join(root, "src/v1/auth.ts"), "not a legacy source");
   const files = await applicationSources(root);
   assert.deepEqual(files.get("src/uncommitted.ts"), changed);
+  assert.ok(!files.has("src/v1/auth.ts"));
   assert.ok(![...files.keys()].some(path => /^(\.git\/|node_modules\/|dist\/)/.test(path)));
   const inventory = dependencyInventory(files);
   assert.equal(inventory.bundled.length, 8);
   assert.ok(inventory.bundled.every(item => item.integrity.startsWith("sha512-") && item.sourceCompleteness.includes("UPSTREAM-SOURCES.json")));
   assert.ok(inventory.remainingGates.some(item => item.includes("ONNX native")));
 }));
+
+test("tts-source-distribution: legacy verification needs only scripts present in the application snapshot", async () => {
+  const files = await applicationSources();
+  assert.ok(!files.has("scripts/build-v1.mjs") && !files.has("test/v1-package.mjs"));
+  const { scripts } = JSON.parse(files.get("package.json"));
+  assert.match(files.get("README.md").toString(), /npm run verify:legacy/);
+  assert.match(files.get("scripts/tts-source-distribution.mjs").toString(), /buildInstructions: .*npm run verify:legacy/);
+  const commands = new Set(["verify:legacy"]);
+  for (const name of commands) {
+    const command = scripts[name];
+    assert.ok(command, `Missing npm script: ${name}`);
+    for (const [, child] of command.matchAll(/\bnpm (?:run )?([\w:-]+)/g)) commands.add(child);
+    for (const [path] of command.matchAll(/(?:scripts|test)\/[\w.-]+\.mjs/g)) assert.ok(files.has(path), `Missing ${path}`);
+  }
+  assert.ok(commands.has("build:legacy") && commands.has("test:assets") && commands.has("typecheck"));
+});
 
 test("tts-source-distribution: source snapshot rejects credential names, payloads and symlinks", async () => fixture(async root => {
   await snapshotFixture(root);

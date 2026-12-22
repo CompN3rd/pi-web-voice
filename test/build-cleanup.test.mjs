@@ -9,7 +9,7 @@ import { pack, packageRoot } from "../scripts/speech-assets.mjs";
 
 function build(...args) {
   const npm = process.env.npm_execpath;
-  const result = spawnSync(npm ? process.execPath : "npm", [...(npm ? [npm] : []), "run", "build", "--", ...args],
+  const result = spawnSync(npm ? process.execPath : "npm", [...(npm ? [npm] : []), "run", "build:legacy", "--", ...args],
     { encoding: "utf8", shell: !npm && process.platform === "win32" });
   assert.equal(result.status, 0, result.stderr || result.stdout);
 }

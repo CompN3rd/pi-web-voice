@@ -1,5 +1,21 @@
 # Pi Web Voice
 
+**v1: editable Codex dictation for Pi Web.** [Operator guide](v1/README.md) · [Architecture and validation](docs/dictation-v1.md) · [Package manifest](v1/package.json)
+
+In a hosted chat choose **Dictate reply**, tap **Record**, speak, then **Finish**. Review and **Attach transcript**, then type a short instruction and use Pi's ordinary Send. Uncheck **Attach to prompt** before recording for editable insertion. A workspace tool also supports ready chats without a saved message. No Pi Web patch or separate phone server. Dictation only, not a full voice call.
+
+**Credits:** v1 uses the transcription engine from Luan Santos’s [`@luan.sh/pi-voice`](https://pi.luan.sh/packages/pi-voice/). That project adapted its dictation from Igor Warzocha’s [`howaboua-pi-stuff`](https://github.com/IgorWarzocha/howaboua-pi-stuff/tree/a88a72bc68d133b6648da133ea9056cda70cf0c5/packages/pi-codex-conversion) voice work. Both MIT notices are preserved; see [source and license details](THIRD_PARTY.md#v1-dictation).
+
+**Privacy change:** with explicit recording, microphone audio goes through the selected Pi machine to OpenAI using that machine's Pi Codex login. Access and billing are not verified. The private candidate is disabled by default; no live deployment is implied.
+
+From the repository root with Node 24 and locked development dependencies: `npm run verify`, `npm run test:browser` (set `VOICE_BROWSER_EXECUTABLE`), `npm run pack:v1`. **Install only the inspected v1 tarball**, not the checkout or a root `npm pack`. The root manifest and `dist/` are retained for legacy reproducibility; v1 builds to `v1/dist/` and ships no legacy code, models or workers.
+
+---
+
+## Archived 0.1 prototype — not the v1 workflow
+
+Everything below describes the frozen local-only experiment. In a TTS source distribution, work from `application/` and use the legacy commands below, not the v1 commands above. The archive excludes v1 sources, build and test scripts. For historical instructions substitute `npm run build:legacy` for the previous `npm run build`. Its privacy guarantees, capabilities, acceptance results and installation steps do not apply to v1.
+
 > **ADR 0002 implemented; qualification is incomplete.** English Whisper recognition and Kokoro `af_heart` synthesis execute in browser workers. OS `speechSynthesis` and cloud/system/alternate-voice fallbacks are removed. Pack acquisition and playback require user action; in ordinary chat Read can prepare the verified cache in the same tap. Synthetic desktop full-model TTS/Whisper and an [installed isolated-host test release](docs/isolated-test-release.md) have passed; listening and Pixel acceptance remain **unrun**; complete combined-source/dependency delivery and GPL obligations still block release/conveyance. The former opaque phonemizer has been replaced by a reproducible source-built engine. See [ADR 0002](docs/adr/0002-browser-model-tts.md) and [qualification](docs/tts-qualification.md).
 
 Experimental **browser-local voice desk** for `@jmfederico/pi-web`. Talk through a task, approve the exact instruction, and manage concurrent workers through a workspace attention inbox. Read or locally hear results and saved questions, then reply to the exact worker without carrying context between conversations.
@@ -87,13 +103,13 @@ Minimum host: Pi Web **`1.202610.5`**, public browser API 4 / server API 3 plus 
 
 ```sh
 npm ci --ignore-scripts
-npm run verify
-npm run test:browser
+npm run verify:legacy
+node test/browser.mjs
 npm run test:runtime
 npm run test:compatibility
 ```
 
-`verify` runs strict typechecking, unit/contract tests and bundles. Browser checks use Playwright Core with installed Chromium/Edge, fake media/local inference/host and intercepted networking. Set `VOICE_BROWSER_EXECUTABLE` if needed. They do not establish Pixel performance, real microphone behavior, actual model accuracy, TTS intelligibility or device privacy.
+`verify:legacy` runs strict typechecking, the included unit/contract tests and the local-only build. Browser checks use Playwright Core with installed Chromium/Edge, fake media/local inference/host and intercepted networking. Set `VOICE_BROWSER_EXECUTABLE` if needed. They do not establish Pixel performance, real microphone behavior, actual model accuracy, TTS intelligibility or device privacy.
 
 `test:compatibility` installs exact public host/SDK packages into a temporary directory with lifecycle scripts disabled, then typechecks without replacing the release lockfile or build dependencies. It defaults to the current tested pair above; set `VOICE_COMPAT_PI_WEB` and `VOICE_COMPAT_PI_SDK` to exact releases to check another pair. It requires network/package-registry access, not provider credentials, and is not live acceptance.
 

@@ -1,0 +1,13 @@
+@luan.sh/pi-voice 0.1.0 — MIT, Luan Santos and contributors
+https://github.com/luan/agents/tree/main/harnesses/pi/agent/packages/pi-voice
+https://registry.npmjs.org/@luan.sh/pi-voice/-/pi-voice-0.1.0.tgz
+
+The files src/dictation/transcriber.ts and src/wire-value.ts are included verbatim
+from that npm release. LUAN-LICENSE is the upstream repository's MIT license:
+https://github.com/luan/agents/blob/3de573612e13b54002a8d71cbf66462e06f05b71/LICENSE
+
+The release credits Igor Warzocha's howaboua-pi-stuff for its adapted dictation:
+https://github.com/IgorWarzocha/howaboua-pi-stuff/tree/a88a72bc68d133b6648da133ea9056cda70cf0c5/packages/pi-codex-conversion
+HOWABOUA-LICENSE is the verbatim MIT license from the npm release. Both full
+license texts follow in the package notices. The adjacent auth.ts and transport.ts are
+Pi Web Voice compatibility shims, not copies of the upstream implementations.
